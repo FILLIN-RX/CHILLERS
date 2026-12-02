@@ -146,6 +146,7 @@ export interface HomeClientWrapperProps {
   popularSeriesPromise: Promise<MovieOrShow[]>;
   animeCollection: MovieOrShow[];
   animeCollectionPromise: Promise<MovieOrShow[]>;
+  christmasMoviesPromise: Promise<MovieOrShow[]>;
   children?: React.ReactNode;
 }
 
@@ -159,6 +160,7 @@ export default function HomeClientWrapper({
   popularSeriesPromise,
   animeCollection,
   animeCollectionPromise,
+  christmasMoviesPromise,
   children,
 }: HomeClientWrapperProps) {
   const router = useRouter();
@@ -177,6 +179,7 @@ export default function HomeClientWrapper({
   const cachedPopularTV = queryClient.getQueryData<MovieOrShow[]>(["home", "popular-tv"]);
   const cachedAnime = queryClient.getQueryData<MovieOrShow[]>(["home", "anime"]);
   const cachedHero = queryClient.getQueryData<MovieOrShow[]>(["home", "hero-slides"]);
+  const cachedChristmas = queryClient.getQueryData<MovieOrShow[]>(["home", "christmas"]);
 
   const [trendingAll, setTrendingAll] = useState<MovieOrShow[]>(() =>
     cachedTrendingMovies || cachedTrendingTV
@@ -203,6 +206,8 @@ export default function HomeClientWrapper({
   const [animeReady, setAnimeReady] = useState(() =>
     Boolean(animeCollection.length > 0 || cachedAnime?.length)
   );
+  const [christmasMovies, setChristmasMovies] = useState<MovieOrShow[]>(() => cachedChristmas ?? []);
+  const [christmasReady, setChristmasReady] = useState(() => Boolean(cachedChristmas?.length));
 
   useEffect(() => {
     let cancelled = false;
@@ -225,8 +230,15 @@ export default function HomeClientWrapper({
     }).catch(() => {
       if (!cancelled) setAnimeReady(true);
     });
+    void Promise.resolve(christmasMoviesPromise).then((christmas) => {
+      if (cancelled) return;
+      if (christmas?.length) setChristmasMovies(christmas);
+      setChristmasReady(true);
+    }).catch(() => {
+      if (!cancelled) setChristmasReady(true);
+    });
     return () => { cancelled = true; };
-  }, [heroSlidesPromise, popularSeriesPromise, animeCollectionPromise]);
+  }, [heroSlidesPromise, popularSeriesPromise, animeCollectionPromise, christmasMoviesPromise]);
 
   // Seed le cache react-query avec les données déjà fournies par le RSC :
   // toute requête client ultérieure (useHomeData, prefetch) répondra instantanément.
@@ -240,7 +252,10 @@ export default function HomeClientWrapper({
     if (displayHeroSlides.length > 0) {
       queryClient.setQueryData(["home", "hero-slides"], displayHeroSlides);
     }
-  }, [queryClient, resolvedPopularSeries, resolvedAnimeCollection, displayHeroSlides]);
+    if (christmasMovies.length > 0) {
+      queryClient.setQueryData(["home", "christmas"], christmasMovies);
+    }
+  }, [queryClient, resolvedPopularSeries, resolvedAnimeCollection, displayHeroSlides, christmasMovies]);
 
   // Resolve deferred promises on client side
   useEffect(() => {
@@ -447,6 +462,33 @@ export default function HomeClientWrapper({
               onOpenDetails={handleOpenDetails}
               slideTimings={[20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000]}
             />
+
+            {!christmasReady ? (
+              <div className="max-w-full mx-auto px-2 lg:px-3">
+                <RowSkeleton title="🎄 Films de Noël" accent="primary" />
+              </div>
+            ) : christmasMovies.length > 0 ? (
+              <div className="max-w-full mx-auto px-2 lg:px-3">
+                <ScrollRow
+                  title="🎄 Films de Noël"
+                  festive={true}
+                  accentColor="primary"
+                  seeAllHref="/christmas"
+                  seeAllText="Voir tout"
+                >
+                  {christmasMovies.slice(0, 10).map((item) => (
+                    <MovieCard
+                      key={item.id}
+                      item={item}
+                      variant="poster"
+                      appleFrame
+                      onPlay={handleWatchNow}
+                      onOpenDetails={handleOpenDetails}
+                    />
+                  ))}
+                </ScrollRow>
+              </div>
+            ) : null}
 
             {continueWatching.length > 0 && (
               <div className="max-w-full mx-auto px-2 lg:px-3">

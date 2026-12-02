@@ -6,6 +6,7 @@ import {
   getTrendingTV,
   getAnimeSeriesPage,
   getUpcomingMovies,
+  getChristmasMovies,
 } from "@/services/media";
 import HomeClientWrapper from "./HomeClientWrapper";
 import HomeSkeleton from "@/components/HomeSkeleton";
@@ -43,6 +44,11 @@ const getCachedAnimeSeries = unstable_cache(
 const getCachedUpcomingMovies = unstable_cache(
   () => getUpcomingMovies(1),
   ["home-upcoming-movies"],
+  { revalidate: 300, tags: ["home"] },
+);
+const getCachedChristmasMovies = unstable_cache(
+  () => getChristmasMovies(1),
+  ["home-christmas"],
   { revalidate: 300, tags: ["home"] },
 );
 
@@ -90,6 +96,7 @@ async function HomeCriticalContent() {
   const trendingTVPromise = getCachedTrendingTV().catch(() => []);
   const animeSeriesPromise = getCachedAnimeSeries().catch(() => ({ results: [], totalPages: 1 }));
   const upcomingMoviesPromise = getCachedUpcomingMovies().catch(() => []);
+  const christmasMoviesPromise = getCachedChristmasMovies().catch(() => []);
   // Let the first films paint without waiting on slower sources; if cold cache takes
   // >1.2s, render the UI shell immediately and let promises hydrate the hero & rows.
   const trendingMovies = await settleWithin(trendingMoviesPromise, [], 1200);
@@ -127,6 +134,7 @@ async function HomeCriticalContent() {
       popularSeriesPromise={trendingTVPromise.then(trimRowItems)}
       animeCollection={[]}
       animeCollectionPromise={animeCollectionPromise.then(trimRowItems)}
+      christmasMoviesPromise={christmasMoviesPromise.then(trimRowItems)}
     >
       <Suspense fallback={<HomeSecondarySkeleton />}>
         <HomeSecondaryStream />

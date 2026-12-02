@@ -912,6 +912,58 @@ export async function getBarbieMovies(page = 1, signal?: AbortSignal): Promise<M
   return [];
 }
 
+/** Films de Noël (mot-clé TMDB 207317 "christmas") pour la rangée saisonnière. */
+export async function getChristmasMovies(page = 1, signal?: AbortSignal): Promise<MovieOrShow[]> {
+  try {
+    const direct = await fetchDirectTMDB<{ results: TmdbRawItem[] }>(
+      "/discover/movie",
+      {
+        with_keywords: "207317",
+        sort_by: "popularity.desc",
+        "vote_count.gte": 100,
+        include_adult: "false",
+        language: clientLang() === "fr" ? "fr-FR" : "en-US",
+        page,
+      },
+      signal,
+    );
+    if (direct?.results) {
+      return direct.results
+        .filter((r) => Boolean(r.poster_path))
+        .map((r) => mapTMDBToMovieOrShow(r, "movie"));
+    }
+  } catch (err) {
+    console.error("Error in getChristmasMovies:", err);
+  }
+  return [];
+}
+
+/** Séries de Noël (mot-clé TMDB 207317 "christmas") pour la page de Noël. */
+export async function getChristmasSeries(page = 1, signal?: AbortSignal): Promise<MovieOrShow[]> {
+  try {
+    const direct = await fetchDirectTMDB<{ results: TmdbRawItem[] }>(
+      "/discover/tv",
+      {
+        with_keywords: "207317",
+        sort_by: "popularity.desc",
+        "vote_count.gte": 50,
+        include_adult: "false",
+        language: clientLang() === "fr" ? "fr-FR" : "en-US",
+        page,
+      },
+      signal,
+    );
+    if (direct?.results) {
+      return direct.results
+        .filter((r) => Boolean(r.poster_path))
+        .map((r) => mapTMDBToMovieOrShow(r, "series"));
+    }
+  } catch (err) {
+    console.error("Error in getChristmasSeries:", err);
+  }
+  return [];
+}
+
 export async function getRealityShows(page = 1, signal?: AbortSignal): Promise<MovieOrShow[]> {
   try {
     const [votedRes, popRes] = await Promise.all([
