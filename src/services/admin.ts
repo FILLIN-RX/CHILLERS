@@ -723,3 +723,45 @@ export const adminRefreshOtakuSession = () =>
 
 export const adminClearOtakuSession = () =>
   adminRequest<AdminEnvelope<OtakuSessionStatus>>("/otaku/session", { method: "DELETE" });
+
+/* Providers Health (EWMA VOD + Hosts + Sports) */
+
+export interface AdminVodProviderScore {
+  kind: "provider" | "host";
+  source: string;
+  score: number;
+  ewma: number;
+  avgLatencyMs: number;
+  attempts: number;
+  directOk: number;
+  embedOnly: number;
+  failures: number;
+  lastOutcome?: "direct" | "embed" | "fail";
+  lastError?: string;
+  lastAttemptAt?: number;
+  lastOkAt?: number;
+  lastKoAt?: number;
+  cooldownUntil?: number;
+}
+
+export interface AdminSportsProviderScore {
+  source: string;
+  score: number;
+  ewma: number;
+  attempts: number;
+  playable: number;
+  hlsPlayable: number;
+  iframePlayable: number;
+  lastOkAt?: number;
+  lastKoAt?: number;
+  lastOutcome?: "hls" | "iframe" | "fail";
+}
+
+export interface AdminProvidersHealthReport {
+  vodProviders: AdminVodProviderScore[];
+  hosts: AdminVodProviderScore[];
+  sportsProviders: AdminSportsProviderScore[];
+}
+
+export const adminGetProvidersHealth = () =>
+  adminRequest<AdminEnvelope<AdminProvidersHealthReport>>("/providers/health");

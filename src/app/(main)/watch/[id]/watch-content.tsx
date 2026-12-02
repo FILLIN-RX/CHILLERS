@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import {
@@ -14,7 +15,8 @@ import {
   getDisponible,
 } from "@/services/media";
 import type { MovieOrShow, Episode } from "@/types/media";
-import VideoPlayer from "@/components/VideoPlayer";
+
+const VideoPlayer = dynamic(() => import("@/components/VideoPlayer"), { ssr: false });
 import MediaLogo from "@/components/MediaLogo";
 import NotificationModal from "@/components/NotificationModal";
 import AuthModal from "@/components/AuthModal";
@@ -666,6 +668,10 @@ function WatchContent({ initialItem, initialSeasonData, initialStreamUrl, initia
     );
   }
 
+  const nextEpisode = isTV && currentEpisodeIndex < episodes.length - 1
+    ? episodes[currentEpisodeIndex + 1]
+    : undefined;
+
   const hasEpisodes = isTV && episodes.length > 0;
   const hasSidebar = hasEpisodes || (!isTV && similar.length > 0);
 
@@ -760,6 +766,13 @@ function WatchContent({ initialItem, initialSeasonData, initialStreamUrl, initia
                   audioVersion={audioVersion}
                   streamReferer={streamReferer}
                   onLanguageChange={handleLanguageChange}
+                  hasNextEpisode={Boolean(nextEpisode)}
+                  nextEpisodeLabel={
+                    nextEpisode
+                      ? `S${nextEpisode.season || currentSeason} · E${nextEpisode.number}${nextEpisode.title ? ` — ${nextEpisode.title}` : ""}`
+                      : undefined
+                  }
+                  onNextEpisode={nextEpisode ? playNextEpisode : undefined}
                   onBack={() => router.back()}
                   onOpenDetails={(it) =>
                     router.push(

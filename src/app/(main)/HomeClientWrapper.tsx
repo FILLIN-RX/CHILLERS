@@ -5,29 +5,107 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import HeroCarousel from "@/components/HeroCarousel";
+import MovieCard from "@/components/MovieCard";
+import MovieCardSkeleton from "@/components/MovieCardSkeleton";
+import ContinueWatchingCard from "@/components/ContinueWatchingCard";
+import ScrollRow from "@/components/ScrollRow";
+import SpotlightGrid from "@/components/SpotlightGrid";
+import MostViewedMovie from "@/components/MostViewedMovie";
+import Top10Row from "@/components/Top10Row";
+import SportsMatchesRow from "@/components/SportsMatchesRow";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { MovieOrShow } from "@/types/media";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { HomeActionProvider } from "./HomeActionContext";
 
-// Keep the first screen focused on the hero. The motion-heavy catalogue rows
-// are split into their own chunks and loaded only when LazyMount reveals them.
-const MovieCard = dynamic(() => import("@/components/MovieCard"), { ssr: false });
-const ContinueWatchingCard = dynamic(() => import("@/components/ContinueWatchingCard"), { ssr: false });
-const ScrollRow = dynamic(() => import("@/components/ScrollRow"), { ssr: false });
-const SpotlightGrid = dynamic(() => import("@/components/SpotlightGrid"), { ssr: false });
-const MostViewedMovie = dynamic(() => import("@/components/MostViewedMovie"), { ssr: false });
-const Top10Row = dynamic(() => import("@/components/Top10Row"), { ssr: false });
-const SportsMatchesRow = dynamic(() => import("@/components/SportsMatchesRow"), { ssr: false });
 const UpgradeModal = dynamic(() => import("@/components/UpgradeModal"), { ssr: false });
 
-// Monte son contenu seulement quand il approche du viewport.
-// Évite de monter ~40-60 cartes motion d'un coup sur la home.
+function RowSkeleton({ title, accent = "primary" }: { title: string; accent?: "primary" | "secondary" }) {
+  return (
+    <div className="space-y-3" aria-busy="true">
+      <div className="flex items-center justify-between pr-1">
+        <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
+          <span className={`h-3 w-1 ${accent === "secondary" ? "bg-brand-secondary" : "bg-brand-primary"} rounded-full`} />
+          {title}
+        </h2>
+      </div>
+      <div className="flex gap-2 sm:gap-3 overflow-hidden pt-2 pb-5 px-1">
+        {Array.from({ length: 7 }).map((_, i) => (
+          <MovieCardSkeleton key={i} variant="poster" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MostViewedSkeleton() {
+  return (
+    <div className="w-full" aria-busy="true">
+      <div className="relative w-full overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#0a192f] via-[#0d223f] to-[#071324] flex flex-col sm:flex-row items-center sm:items-stretch">
+        <div className="relative flex-none w-36 xs:w-44 sm:w-52 md:w-60 aspect-[2/3] overflow-hidden bg-zinc-900 shrink-0">
+          <div className="absolute inset-0 skeleton-loading" aria-hidden="true" />
+        </div>
+        <div className="flex-1 p-5 sm:p-7 md:p-9 flex flex-col justify-center space-y-3.5 sm:space-y-4 w-full">
+          <div className="h-6 w-28 rounded-full bg-blue-500/20 animate-pulse" />
+          <div className="h-7 sm:h-9 w-3/4 max-w-md rounded-lg bg-zinc-700/60 animate-pulse" />
+          <div className="h-4 w-44 rounded bg-zinc-700/40 animate-pulse" />
+          <div className="space-y-2 max-w-xl">
+            <div className="h-3.5 w-full rounded bg-zinc-700/30 animate-pulse" />
+            <div className="h-3.5 w-4/5 rounded bg-zinc-700/30 animate-pulse" />
+          </div>
+          <div className="flex items-center gap-3 pt-2">
+            <div className="h-10 w-32 rounded-xl bg-brand-primary/40 animate-pulse" />
+            <div className="h-10 w-28 rounded-xl bg-white/10 animate-pulse" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SpotlightGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4" aria-busy="true">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div
+          key={i}
+          className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/5 bg-zinc-950/80 w-full flex flex-row items-stretch p-3 sm:p-4 gap-3 sm:gap-4"
+        >
+          <div className="relative flex-none w-24 xs:w-28 sm:w-32 md:w-36 aspect-[2/3] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shrink-0">
+            <div className="absolute inset-0 skeleton-loading" aria-hidden="true" />
+          </div>
+          <div className="flex-1 flex flex-col justify-between py-1 min-w-0 space-y-2">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-12 rounded bg-zinc-800 animate-pulse" />
+                <div className="h-4 w-10 rounded bg-zinc-800 animate-pulse" />
+              </div>
+              <div className="h-5 sm:h-6 w-3/4 rounded bg-zinc-700/60 animate-pulse" />
+              <div className="space-y-1 pt-1">
+                <div className="h-3 w-full rounded bg-zinc-800/60 animate-pulse" />
+                <div className="h-3 w-4/5 rounded bg-zinc-800/40 animate-pulse" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-2">
+              <div className="h-7 w-20 rounded-lg bg-brand-primary/40 animate-pulse" />
+              <div className="h-7 w-16 rounded-lg bg-white/10 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Monte son contenu seulement quand il approche du viewport, tout en affichant
+// immédiatement le skeleton de structure (l'UI est rendue avant la donnée).
 function LazyMount({
   children,
+  fallback = null,
   minHeight = 320,
 }: {
   children: React.ReactNode;
+  fallback?: React.ReactNode;
   minHeight?: number;
 }) {
   const [visible, setVisible] = useState(false);
@@ -41,7 +119,7 @@ function LazyMount({
       (entries) => {
         if (entries[0]?.isIntersecting) setVisible(true);
       },
-      { rootMargin: "100px" }
+      { rootMargin: "250px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -53,7 +131,7 @@ function LazyMount({
       style={{ minHeight }}
       className="[content-visibility:auto] [contain-intrinsic-size:auto_400px]"
     >
-      {visible ? children : null}
+      {visible ? children : fallback}
     </div>
   );
 }
@@ -93,11 +171,38 @@ export default function HomeClientWrapper({
     { item: MovieOrShow; progress: number; remaining: string; episodeName?: string; season?: number; episode?: number }[]
   >([]);
 
-  const [trendingAll, setTrendingAll] = useState<MovieOrShow[]>([]);
-  const [newReleases, setNewReleases] = useState<MovieOrShow[]>([]);
-  const [displayHeroSlides, setDisplayHeroSlides] = useState(heroSlides);
-  const [resolvedPopularSeries, setResolvedPopularSeries] = useState(popularSeries);
-  const [resolvedAnimeCollection, setResolvedAnimeCollection] = useState(animeCollection);
+  const cachedTrendingMovies = queryClient.getQueryData<MovieOrShow[]>(["home", "trending-movies"]);
+  const cachedTrendingTV = queryClient.getQueryData<MovieOrShow[]>(["home", "trending-tv"]);
+  const cachedUpcoming = queryClient.getQueryData<MovieOrShow[]>(["home", "upcoming-movies"]);
+  const cachedPopularTV = queryClient.getQueryData<MovieOrShow[]>(["home", "popular-tv"]);
+  const cachedAnime = queryClient.getQueryData<MovieOrShow[]>(["home", "anime"]);
+  const cachedHero = queryClient.getQueryData<MovieOrShow[]>(["home", "hero-slides"]);
+
+  const [trendingAll, setTrendingAll] = useState<MovieOrShow[]>(() =>
+    cachedTrendingMovies || cachedTrendingTV
+      ? [...(cachedTrendingMovies ?? []), ...(cachedTrendingTV ?? [])]
+      : []
+  );
+  const [trendingReady, setTrendingReady] = useState(() =>
+    Boolean(cachedTrendingMovies?.length || cachedTrendingTV?.length)
+  );
+  const [newReleases, setNewReleases] = useState<MovieOrShow[]>(() => cachedUpcoming ?? []);
+  const [upcomingReady, setUpcomingReady] = useState(() => Boolean(cachedUpcoming?.length));
+  const [displayHeroSlides, setDisplayHeroSlides] = useState<MovieOrShow[]>(() =>
+    heroSlides.length > 0 ? heroSlides : (cachedHero ?? [])
+  );
+  const [resolvedPopularSeries, setResolvedPopularSeries] = useState<MovieOrShow[]>(() =>
+    popularSeries.length > 0 ? popularSeries : (cachedPopularTV ?? [])
+  );
+  const [popularSeriesReady, setPopularSeriesReady] = useState(() =>
+    Boolean(popularSeries.length > 0 || cachedPopularTV?.length)
+  );
+  const [resolvedAnimeCollection, setResolvedAnimeCollection] = useState<MovieOrShow[]>(() =>
+    animeCollection.length > 0 ? animeCollection : (cachedAnime ?? [])
+  );
+  const [animeReady, setAnimeReady] = useState(() =>
+    Boolean(animeCollection.length > 0 || cachedAnime?.length)
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -107,11 +212,19 @@ export default function HomeClientWrapper({
       if (!cancelled) console.error("Failed to finish home hero slides:", error);
     });
     void Promise.resolve(popularSeriesPromise).then((series) => {
-      if (!cancelled && series?.length) setResolvedPopularSeries(series);
-    }).catch(() => undefined);
+      if (cancelled) return;
+      if (series?.length) setResolvedPopularSeries(series);
+      setPopularSeriesReady(true);
+    }).catch(() => {
+      if (!cancelled) setPopularSeriesReady(true);
+    });
     void Promise.resolve(animeCollectionPromise).then((anime) => {
-      if (!cancelled && anime?.length) setResolvedAnimeCollection(anime);
-    }).catch(() => undefined);
+      if (cancelled) return;
+      if (anime?.length) setResolvedAnimeCollection(anime);
+      setAnimeReady(true);
+    }).catch(() => {
+      if (!cancelled) setAnimeReady(true);
+    });
     return () => { cancelled = true; };
   }, [heroSlidesPromise, popularSeriesPromise, animeCollectionPromise]);
 
@@ -142,11 +255,15 @@ export default function HomeClientWrapper({
       .then(([trendingMovies, trendingTV]) => {
         if (cancelled) return;
         setTrendingAll([...trendingMovies, ...trendingTV]);
+        setTrendingReady(true);
         queryClient.setQueryData(["home", "trending-movies"], trendingMovies);
         queryClient.setQueryData(["home", "trending-tv"], trendingTV);
       })
       .catch((e) => {
-        if (!cancelled) console.error("Failed to load trending data:", e);
+        if (!cancelled) {
+          console.error("Failed to load trending data:", e);
+          setTrendingReady(true);
+        }
       });
 
     // Cette rangée peut arriver plus tard sans retarder les tendances visibles.
@@ -154,10 +271,14 @@ export default function HomeClientWrapper({
       .then((upcomingMovies) => {
         if (cancelled) return;
         setNewReleases(upcomingMovies);
+        setUpcomingReady(true);
         queryClient.setQueryData(["home", "upcoming-movies"], upcomingMovies);
       })
       .catch((e) => {
-        if (!cancelled) console.error("Failed to load upcoming movies:", e);
+        if (!cancelled) {
+          console.error("Failed to load upcoming movies:", e);
+          setUpcomingReady(true);
+        }
       });
 
     return () => { cancelled = true; };
@@ -346,12 +467,21 @@ export default function HomeClientWrapper({
             )}
 
             <div className="max-w-full mx-auto px-2 lg:px-3 space-y-8">
-              <LazyMount minHeight={220}>
-                <SportsMatchesRow />
-              </LazyMount>
+              <SportsMatchesRow />
+
+              {!trendingReady ? (
+                <RowSkeleton title={_("home.trending")} accent="primary" />
+              ) : null}
+              {!upcomingReady ? (
+                <RowSkeleton title="Nouveautés" accent="primary" />
+              ) : null}
 
               {primaryRows.slice(0, 2).map((row) => (
-                <LazyMount key={row.title} minHeight={400}>
+                <LazyMount
+                  key={row.title}
+                  minHeight={400}
+                  fallback={<RowSkeleton title={row.title} accent={row.accent} />}
+                >
                   <ScrollRow
                     title={row.title}
                     accentColor={row.accent}
@@ -370,25 +500,48 @@ export default function HomeClientWrapper({
                 </LazyMount>
               ))}
 
-              {(upcomingList.length > 0 || trendingAll.length > 0) && (
-                <LazyMount minHeight={320}>
+              {!upcomingReady && !trendingReady ? (
+                <MostViewedSkeleton />
+              ) : (upcomingList.length > 0 || trendingAll.length > 0) ? (
+                <LazyMount minHeight={320} fallback={<MostViewedSkeleton />}>
                   <MostViewedMovie
                     items={upcomingList.length > 0 ? upcomingList : trendingAll}
                     onWatchNow={handleWatchNow}
                     onOpenDetails={handleOpenDetails}
                   />
                 </LazyMount>
-              )}
+              ) : null}
 
-              <LazyMount minHeight={320}>
+              <LazyMount
+                minHeight={320}
+                fallback={
+                  <Top10Row
+                    title="Top 10 : Ce que tout le monde regarde"
+                    items={[]}
+                    isLoading
+                  />
+                }
+              >
                 <Top10Row
                   title="Top 10 : Ce que tout le monde regarde"
                   items={trendingAll}
+                  isLoading={!trendingReady}
                 />
               </LazyMount>
 
+              {!popularSeriesReady ? (
+                <RowSkeleton title={_("home.popularSeries")} accent="primary" />
+              ) : null}
+              {!animeReady ? (
+                <RowSkeleton title={_("home.animeCollection")} accent="secondary" />
+              ) : null}
+
               {primaryRows.slice(2).map((row) => (
-                <LazyMount key={row.title} minHeight={400}>
+                <LazyMount
+                  key={row.title}
+                  minHeight={400}
+                  fallback={<RowSkeleton title={row.title} accent={row.accent} />}
+                >
                   <ScrollRow
                     title={row.title}
                     accentColor={row.accent}
@@ -407,15 +560,17 @@ export default function HomeClientWrapper({
                 </LazyMount>
               ))}
 
-              {trendingAll.length >= 6 && (
-                <LazyMount minHeight={200}>
+              {!trendingReady ? (
+                <SpotlightGridSkeleton />
+              ) : trendingAll.length >= 6 ? (
+                <LazyMount minHeight={200} fallback={<SpotlightGridSkeleton />}>
                   <SpotlightGrid
                     items={trendingAll.slice(1, 6)}
                     onWatchNow={handleWatchNow}
                     onOpenDetails={handleOpenDetails}
                   />
                 </LazyMount>
-              )}
+              ) : null}
 
               {/* Streamed Below-the-fold content */}
               {children}

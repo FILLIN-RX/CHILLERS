@@ -34,49 +34,77 @@ const YALLAPRO_FALLBACK_DOMAINS = [
 
 let cachedWorkingDomain: string | null = null;
 let lastDomainCheck = 0;
+let domainProbeInFlight: Promise<string | null> | null = null;
 const DOMAIN_CHECK_TTL = 10 * 60_000; // Re-vérifier toutes les 10 minutes
+const DOMAIN_FAIL_TTL = 2 * 60_000;   // Répit de 2 min si tous les domaines sont injoignables
 
 const MATCH_CACHE = new LRUCache<string, SportsMatch[]>({ max: 10, ttl: 60_000 });
+const LAST_GOOD_MATCHES = new Map<string, { ts: number; data: SportsMatch[] }>();
+const LAST_GOOD_TTL_MS = 5 * 60_000;
 const STREAM_CACHE = new LRUCache<string, ResolvedSportsStream>({ max: 60, ttl: 5 * 60_000 });
 
+/** Équivalent ES2020 de Promise.any : résout dès qu'une promesse réussit. */
+function firstFulfilled<T>(promises: Promise<T>[]): Promise<T> {
+  return new Promise((resolve, reject) => {
+    if (promises.length === 0) {
+      reject(new Error('No domains to probe'));
+      return;
+    }
+    let pending = promises.length;
+    let lastError: unknown;
+    for (const p of promises) {
+      p.then(resolve).catch((err) => {
+        lastError = err;
+        pending -= 1;
+        if (pending === 0) reject(lastError ?? new Error('All probes failed'));
+      });
+    }
+  });
+}
+
 /**
- * Trouve le premier domaine yallapro accessible.
- * Cache le résultat 10 min pour éviter de tester tous les domaines à chaque requête.
+ * Trouve le premier domaine yallapro accessible (sondes parallèles, cache négatif).
  */
 async function getYallaproWorkingDomain(): Promise<string | null> {
-  // Si un domaine est configuré via env, l'utiliser en priorité
   const configured = process.env.YALLAPRO_WP_URL?.replace(/\/+$/, '');
-  if (configured) {
-    console.log(`[yallapro] Utilisation du domaine configuré: ${configured}`);
-    return configured;
-  }
-  
+  if (configured) return configured;
+
   const now = Date.now();
-  // Utiliser le cache si encore valide
   if (cachedWorkingDomain && now - lastDomainCheck < DOMAIN_CHECK_TTL) {
     return cachedWorkingDomain;
   }
-  
-  console.log('[yallapro] Recherche d\'un domaine accessible...');
-  
-  // Tester chaque domaine jusqu'à trouver un accessible
-  for (const domain of YALLAPRO_FALLBACK_DOMAINS) {
-    try {
-      await axios.head(domain, { 
-        timeout: 3000,
-        headers: { 'User-Agent': USER_AGENT }
-      });
-      console.log(`[yallapro] ✓ Domaine actif trouvé: ${domain}`);
-      cachedWorkingDomain = domain;
-      lastDomainCheck = now;
-      return domain;
-    } catch (err: any) {
-      console.warn(`[yallapro] ✗ Domaine inaccessible: ${domain} (${err.code || err.message})`);
-    }
+  if (!cachedWorkingDomain && lastDomainCheck > 0 && now - lastDomainCheck < DOMAIN_FAIL_TTL) {
+    return null;
   }
-  
-  console.error('[yallapro] ❌ Aucun domaine yallapro accessible');
-  return null;
+
+  if (domainProbeInFlight) return domainProbeInFlight;
+
+  domainProbeInFlight = (async (): Promise<string | null> => {
+    try {
+      const winner = await firstFulfilled(
+        YALLAPRO_FALLBACK_DOMAINS.map(async (domain) => {
+          await axios.head(domain, {
+            timeout: 3000,
+            headers: { 'User-Agent': USER_AGENT },
+          });
+          return domain;
+        }),
+      );
+      console.log(`[yallapro] ✓ Domaine actif trouvé: ${winner}`);
+      cachedWorkingDomain = winner;
+      lastDomainCheck = Date.now();
+      return winner;
+    } catch {
+      console.warn('[yallapro] ❌ Aucun domaine yallapro accessible');
+      cachedWorkingDomain = null;
+      lastDomainCheck = Date.now();
+      return null;
+    } finally {
+      domainProbeInFlight = null;
+    }
+  })();
+
+  return domainProbeInFlight;
 }
 
 async function fetchText(url: string, referer?: string, timeout = 12_000): Promise<string> {
@@ -214,15 +242,20 @@ export async function getKooorahMatches(): Promise<SportsMatch[]> {
       });
     }
 
-    MATCH_CACHE.set('kooorah', matches);
+    if (matches.length > 0) {
+      MATCH_CACHE.set('kooorah', matches);
+      LAST_GOOD_MATCHES.set('kooorah', { ts: Date.now(), data: matches });
+    }
     return matches;
   } catch (err: any) {
     console.warn('[kooorah] programme indisponible:', err?.message);
+    const fallback = LAST_GOOD_MATCHES.get('kooorah');
+    if (fallback && Date.now() - fallback.ts < LAST_GOOD_TTL_MS) return fallback.data;
     return [];
   }
 }
 
-/** Remonte la chaîne kooorah → relais player pour obtenir l'iframe finale. */
+/** Remonte la chaîne kooorah → relais player pour obtenir l'iframe finale ou HLS. */
 export async function resolveKooorahStream(sourceId: string, force = false): Promise<ResolvedSportsStream | null> {
   const key = shortHash(sourceId);
   if (!force) {
@@ -243,26 +276,51 @@ export async function resolveKooorahStream(sourceId: string, force = false): Pro
       return null;
     }
 
-    // Tentative de décodage HLS direct. Le lecteur vérifie le domaine qui
-    // l'embarque : sans le Referer de la page du canal, il ne répond qu'une
-    // page « domain protected » et rien n'est extractible.
-    if (iframe) {
-      try {
-        const extracted = await extractDirectStream(iframe, sourceId);
-        if (extracted?.m3u8Url) {
-          console.log(`[Kooorah] ✓ Flux HLS direct extrait: ${extracted.m3u8Url.slice(0, 60)}...`);
-          const resolved: ResolvedSportsStream = {
+    // Extraction HLS parallèle sur jusqu'à 3 iframes non-pub : si le premier
+    // player est mort ou bloqué, le suivant peut livrer un HLS valide.
+    if (candidates.length > 0) {
+      const hlsServers: SportsServer[] = [];
+      const iframeServers: SportsServer[] = [];
+      const seenUrls = new Set<string>();
+      const settled = await Promise.allSettled(
+        candidates.slice(0, 3).map(async (candUrl, idx) => {
+          const extracted = await extractDirectStream(candUrl, sourceId).catch(() => null);
+          return { candUrl, idx, extracted };
+        }),
+      );
+      for (const res of settled) {
+        if (res.status !== 'fulfilled') continue;
+        const { candUrl, idx, extracted } = res.value;
+        if (extracted?.m3u8Url && !seenUrls.has(extracted.m3u8Url)) {
+          seenUrls.add(extracted.m3u8Url);
+          hlsServers.push({
+            name: idx === 0 ? 'HLS' : `HLS ${idx + 1}`,
             url: extracted.m3u8Url,
             type: 'hls',
-            servers: [
-              { name: 'HLS', url: extracted.m3u8Url, type: 'hls', referer: extracted.referer || iframe },
-              { name: 'Miroir', url: iframe, type: 'iframe', referer: sourceId },
-            ],
-          };
-          STREAM_CACHE.set(key, resolved);
-          return resolved;
+            referer: extracted.referer || candUrl,
+          });
         }
-      } catch {}
+        if (!seenUrls.has(candUrl)) {
+          seenUrls.add(candUrl);
+          iframeServers.push({
+            name: idx === 0 ? 'Miroir' : `Miroir ${idx + 1}`,
+            url: candUrl,
+            type: 'iframe',
+            referer: sourceId,
+          });
+        }
+      }
+      if (hlsServers.length > 0) {
+        console.log(`[Kooorah] ✓ ${hlsServers.length} flux HLS direct(s) extrait(s)`);
+        const servers = [...hlsServers, ...iframeServers];
+        const resolved: ResolvedSportsStream = {
+          url: hlsServers[0].url,
+          type: 'hls',
+          servers,
+        };
+        STREAM_CACHE.set(key, resolved);
+        return resolved;
+      }
     }
 
     const m3u8 = iframe ? null : extractM3u8(page, sourceId);
@@ -288,6 +346,27 @@ export async function resolveKooorahStream(sourceId: string, force = false): Pro
 
 /* ───────────────────────────── yallapro ──────────────────────────── */
 
+export function parseTeamsFromTitle(rawTitle: string): { home: string; away: string } {
+  const cleaned = rawTitle
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&ndash;|&mdash;/gi, '-')
+    .replace(/&amp;/gi, '&')
+    .replace(/&[^;]+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const match = cleaned.match(/^(.+?)\s+(?:vs\.?|v\.?|-|ضد|x)\s+(.+)$/i);
+  if (!match) return { home: cleaned, away: '' };
+  const stripTrailingNoise = (s: string) =>
+    s
+      .replace(/\s*\([^)]*\)\s*$/g, '')
+      .replace(/\s*(?:live|direct|hd|streaming|match).*$/i, '')
+      .trim();
+  return {
+    home: stripTrailingNoise(match[1]),
+    away: stripTrailingNoise(match[2]),
+  };
+}
+
 /** Canaux publiés par yallapro, listés via l'API REST WordPress. */
 export async function getYallaproMatches(): Promise<SportsMatch[]> {
   const cached = MATCH_CACHE.get('yallapro');
@@ -296,10 +375,11 @@ export async function getYallaproMatches(): Promise<SportsMatch[]> {
   try {
     const domain = await getYallaproWorkingDomain();
     if (!domain) {
-      console.warn('[yallapro] Aucun domaine yallapro accessible, retour liste vide');
+      const fallback = LAST_GOOD_MATCHES.get('yallapro');
+      if (fallback && Date.now() - fallback.ts < LAST_GOOD_TTL_MS) return fallback.data;
       return [];
     }
-    
+
     const raw = await axios.get<any[]>(`${domain}/wp-json/wp/v2/posts`, {
       timeout: 12_000,
       params: { per_page: 20, _fields: 'id,link,title,content' },
@@ -309,34 +389,42 @@ export async function getYallaproMatches(): Promise<SportsMatch[]> {
 
     const matches: SportsMatch[] = [];
     for (const post of posts) {
-      const title = String(post?.title?.rendered || '').trim();
-      if (!title) continue;
+      const rawTitle = String(post?.title?.rendered || '').trim();
+      if (!rawTitle) continue;
 
       const content = String(post?.content?.rendered || '');
       const playerPage = extractIframe(content, `${domain}/`);
       if (!playerPage) continue;
+
+      const { home, away } = parseTeamsFromTitle(rawTitle);
+      if (!home) continue;
 
       matches.push({
         id: `yallapro:${post.id}`,
         sourceId: String(playerPage),
         source: 'yallapro',
         status: 'live',
-        home: title,
-        away: '',
+        home,
+        away,
         startTs: Math.floor(Date.now() / 1000),
       });
     }
 
-    MATCH_CACHE.set('yallapro', matches);
+    if (matches.length > 0) {
+      MATCH_CACHE.set('yallapro', matches);
+      LAST_GOOD_MATCHES.set('yallapro', { ts: Date.now(), data: matches });
+    }
     console.log(`[yallapro] ✓ ${matches.length} match(s) récupéré(s) depuis ${domain}`);
     return matches;
   } catch (err: any) {
     console.warn('[yallapro] canaux indisponibles:', err?.code || err?.message);
+    const fallback = LAST_GOOD_MATCHES.get('yallapro');
+    if (fallback && Date.now() - fallback.ts < LAST_GOOD_TTL_MS) return fallback.data;
     return [];
   }
 }
 
-/** Remonte la chaîne yallapro → albaplayer → yasirtv. */
+/** Remonte la chaîne yallapro → albaplayer → yasirtv (avec extraction HLS). */
 export async function resolveYallaproStream(sourceId: string, force = false): Promise<ResolvedSportsStream | null> {
   if (!force) {
     const cached = STREAM_CACHE.get(sourceId);
@@ -349,33 +437,50 @@ export async function resolveYallaproStream(sourceId: string, force = false): Pr
       console.warn('[yallapro] Impossible de résoudre le flux : aucun domaine accessible');
       return null;
     }
-    
-    // Le sélecteur `?serv=N` appartient à la page albaplayer, pas au player
-    // yasirtv : il faut donc résoudre chaque serveur séparément. Un serveur
-    // peut livrer une iframe (player yasirtv) ou un HLS direct (Clappr).
+
     const withServ = (n: number) => `${sourceId}${sourceId.includes('?') ? '&' : '?'}serv=${n}`;
 
-    const resolvedServers = await Promise.all(
-      [1, 2, 3].map(async (n) => {
+    const settled = await Promise.allSettled(
+      [1, 2, 3].map(async (n): Promise<SportsServer[]> => {
         const servUrl = withServ(n);
-        const page = await fetchText(servUrl, `${domain}/`);
+        const page = await fetchText(servUrl, `${domain}/`, 8_000);
+        const out: SportsServer[] = [];
         const iframe = extractIframe(page, `${domain}/`);
-        if (iframe) return { name: `Miroir ${n}`, url: iframe, type: 'iframe' as const, referer: servUrl };
+        if (iframe && !isAdHost(iframe)) {
+          const extracted = await extractDirectStream(iframe, servUrl).catch(() => null);
+          if (extracted?.m3u8Url) {
+            out.push({
+              name: `Miroir ${n} (HLS)`,
+              url: extracted.m3u8Url,
+              type: 'hls',
+              referer: extracted.referer || iframe,
+            });
+          }
+          out.push({ name: `Miroir ${n}`, url: iframe, type: 'iframe', referer: servUrl });
+          return out;
+        }
         const m3u8 = extractM3u8(page, servUrl);
-        if (m3u8) return { name: `Miroir ${n}`, url: m3u8, type: 'hls' as const, referer: servUrl };
-        return null;
-      })
+        if (m3u8) {
+          out.push({ name: `Miroir ${n} (HLS)`, url: m3u8, type: 'hls', referer: servUrl });
+        }
+        return out;
+      }),
     );
 
-    // Selon la chaîne, `?serv=N` pointe vers des players différents ou
-    // reconduit vers le même : on ne garde que les serveurs réellement distincts.
     const unique = new Map<string, SportsServer>();
-    for (const server of resolvedServers) {
-      if (server && !unique.has(server.url)) unique.set(server.url, server);
+    for (const res of settled) {
+      if (res.status !== 'fulfilled') continue;
+      for (const server of res.value) {
+        if (server?.url && !unique.has(server.url)) unique.set(server.url, server);
+      }
     }
-    const servers = Array.from(unique.values());
-    if (servers.length === 0) return null;
+    const allServers = Array.from(unique.values());
+    if (allServers.length === 0) return null;
 
+    const servers = [
+      ...allServers.filter((s) => s.type === 'hls'),
+      ...allServers.filter((s) => s.type !== 'hls'),
+    ];
     const primary = servers[0];
     const resolved: ResolvedSportsStream = { url: primary.url, type: primary.type ?? 'iframe', servers };
     STREAM_CACHE.set(sourceId, resolved);

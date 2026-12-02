@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getSeasonDetails, getMediaDetails, getStreamUrl, getSimilarTitles, getDisponible } from "@/services/media";
 import type { Episode, MovieOrShow } from "@/types/media";
-import VideoPlayer from "@/components/VideoPlayer";
+
+const VideoPlayer = dynamic(() => import("@/components/VideoPlayer"), { ssr: false });
 import MovieCard from "@/components/MovieCard";
 import ScrollRow from "@/components/ScrollRow";
 import SeriesDownloadModal from "@/features/downloads/SeriesDownloadModal";
@@ -398,6 +400,7 @@ export default function SeasonContent() {
   const episodesBlocked = disponible?.disponible === false || currentSeasonUnavailable;
   const showPlayerSkeleton = (streamLoading || !playerItem) && !showUnavailable;
   const hasEpisodes = episodes.length > 0;
+  const nextEpisode = currentIndex < episodes.length - 1 ? episodes[currentIndex + 1] : undefined;
 
   useEffect(() => {
     if (!playerItem || !streamUrl || streamUnavailable) return;
@@ -469,6 +472,13 @@ export default function SeasonContent() {
                   audioVersion={audioVersion}
                   streamReferer={streamReferer}
                   onLanguageChange={handleLanguageChange}
+                  hasNextEpisode={Boolean(nextEpisode)}
+                  nextEpisodeLabel={
+                    nextEpisode
+                      ? `S${currentSeasonNum} · E${nextEpisode.number}${nextEpisode.title ? ` — ${nextEpisode.title}` : ""}`
+                      : undefined
+                  }
+                  onNextEpisode={nextEpisode ? playNextEpisode : undefined}
                   onBack={() => router.push(`/tv/${id}`)}
                   onOpenDetails={() => router.push(`/tv/${id}`)}
                 />

@@ -6,6 +6,7 @@ import { getMediaDetails, getSimilarTitles } from "@/services/media";
 import MediaPageClient from "./client-page";
 
 import MediaListingSkeleton from "@/components/MediaListingSkeleton";
+import MediaDetailSkeleton from "@/components/MediaDetailSkeleton";
 
 const LISTING_TYPES = new Set(["movies", "series", "anime"]);
 
@@ -89,6 +90,38 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {};
 }
 
+async function MediaDetailLoader({ slug }: { slug: string }) {
+  const item = await getMediaDetails(slug, false).catch(() => null);
+  const similar = await getSimilarTitles(slug, false, item);
+
+  const jsonLd = item
+    ? buildMediaJsonLd({
+        id: slug,
+        title: item.title,
+        type: "movie",
+        overview: item.synopsis || item.description,
+        posterPath: item.posterUrl,
+        backdropPath: item.backdropUrl,
+        year: item.year,
+        rating: item.rating,
+        genres: item.genres,
+        path: `/media/${slug}`,
+      })
+    : null;
+
+  return (
+    <>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      <MediaPageClient initialItem={item} initialSimilar={similar} />
+    </>
+  );
+}
+
 export default async function Page({ params, searchParams }: Props) {
   const { slug } = await params;
   if (LISTING_TYPES.has(slug)) {
@@ -105,34 +138,9 @@ export default async function Page({ params, searchParams }: Props) {
   // qui se réoriente après coup, et on évite une requête de détails doublonnée.
   if (isTV) redirect(`/tv/${slug}`);
 
-  const item = await getMediaDetails(slug, false).catch(() => null);
-  const similar = await getSimilarTitles(slug, false, item);
-
-  let jsonLd = null;
-  if (item) {
-    jsonLd = buildMediaJsonLd({
-      id: slug,
-      title: item.title,
-      type: "movie",
-      overview: item.synopsis || item.description,
-      posterPath: item.posterUrl,
-      backdropPath: item.backdropUrl,
-      year: item.year,
-      rating: item.rating,
-      genres: item.genres,
-      path: `/media/${slug}`,
-    });
-  }
-
   return (
-    <Suspense fallback={<div className="min-h-screen bg-brand-dark" />}>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
-      <MediaPageClient initialItem={item} initialSimilar={similar} />
+    <Suspense fallback={<MediaDetailSkeleton />}>
+      <MediaDetailLoader slug={slug} />
     </Suspense>
   );
 }

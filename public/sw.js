@@ -252,6 +252,8 @@ self.addEventListener('fetch', event => {
           return networkResponse;
         })
         .catch(async () => {
+          const cachedExact = await caches.match(event.request);
+          if (cachedExact) return cachedExact;
           const cached = await caches.match(event.request, { ignoreSearch: true });
           if (cached) return cached;
           // Une réponse JSON 200 n'est pas une réponse Flight/RSC valide :
@@ -307,7 +309,9 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(async () => {
-          // Si hors-ligne : tenter de servir la page demandée depuis le cache
+          // Si hors-ligne : tenter de servir la page exacte (query incluse), puis sans query
+          const cachedExact = await caches.match(event.request);
+          if (cachedExact) return cachedExact;
           const cached = await caches.match(event.request, { ignoreSearch: true });
           if (cached) return cached;
 

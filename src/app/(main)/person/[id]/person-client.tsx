@@ -7,6 +7,7 @@ import { usePersonDetails } from "@/hooks/usePersonDetails";
 import { useLanguage } from "@/i18n/LanguageContext";
 import MovieCard from "@/components/MovieCard";
 import CardImage from "@/components/CardImage";
+import PersonDetailSkeleton from "@/components/PersonDetailSkeleton";
 import {
   ArrowLeft,
   CalendarBlank,
@@ -29,7 +30,7 @@ const MAX_GRID = 24;
 export default function PersonClient({ id, initialPerson }: PersonClientProps) {
   const router = useRouter();
   const { translate: _ } = useLanguage();
-  const { data: personData } = usePersonDetails(id, {
+  const { data: personData, isLoading } = usePersonDetails(id, {
     initialData: initialPerson ?? undefined,
     staleTime: 5 * 60_000,
   });
@@ -37,6 +38,10 @@ export default function PersonClient({ id, initialPerson }: PersonClientProps) {
   const [bioExpanded, setBioExpanded] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  if (isLoading && !person) {
+    return <PersonDetailSkeleton />;
+  }
 
   if (!person) {
     return (

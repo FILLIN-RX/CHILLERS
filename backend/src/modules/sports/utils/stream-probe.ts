@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { LRUCache } from 'lru-cache';
 import { extractDirectStream } from './stream-extractor';
 import type { ResolvedSportsStream, SportsServer } from '../sports.types';
+import { resolveFfmpegBinary } from '../../../utils/ffmpeg';
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -27,7 +28,7 @@ const DEAD_FEED_MAX_BYTES = 4 * 1024 * 1024;
 const BLACK_MIN_DURATION_S = 1.2;
 const BLACK_MIN_RATIO = 0.85;
 const SILENT_MAX_VOLUME_DB = -75;
-const FFMPEG_PATH = process.env.FFMPEG_PATH || 'ffmpeg';
+const FFMPEG_PATH = resolveFfmpegBinary();
 /** 30 s pour un flux noir (il peut revenir), 60 s pour un flux sain. */
 const DEAD_FEED_CACHE_TTL_MS = 60_000;
 const deadFeedCache = new LRUCache<string, boolean>({ max: 300, ttl: DEAD_FEED_CACHE_TTL_MS });

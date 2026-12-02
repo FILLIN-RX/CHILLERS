@@ -7,9 +7,8 @@ import { QueryClient } from "@tanstack/react-query";
 
 let _client: QueryClient | null = null;
 
-export function getQueryClient(): QueryClient {
-  if (_client) return _client;
-  _client = new QueryClient({
+function createQueryClient(): QueryClient {
+  return new QueryClient({
     defaultOptions: {
       queries: {
         // High resilience on slow or intermittent mobile networks
@@ -27,5 +26,14 @@ export function getQueryClient(): QueryClient {
       },
     },
   });
+}
+
+export function getQueryClient(): QueryClient {
+  // Never share a singleton QueryClient across SSR requests.
+  if (typeof window === "undefined") {
+    return createQueryClient();
+  }
+  if (_client) return _client;
+  _client = createQueryClient();
   return _client;
 }

@@ -11,17 +11,34 @@ import { httpJson, HttpError, API_BASE_PATH } from "./http";
 import { getAntiBotHeaders } from "@/lib/antibot";
 import type { MovieOrShow, Genre, MediaType, CastMember, Network, PersonDetails, SeasonDetails, SeasonAvailabilityInfo } from "@/types/media";
 
-/* ─── in-memory client cache (5 min TTL) ─────────────────────────────────── */
+/* ─── in-memory client cache (LRU bounded, browser-only) ──────────────────── */
 const clientCache = new Map<string, { data: any; expiry: number }>();
 const CLIENT_CACHE_TTL = 5 * 60 * 1000;
+const MAX_CLIENT_CACHE_ENTRIES = 200;
 
 function getCached<T>(key: string): T | null {
+  // Never share mutable module-level cache across SSR/Worker requests.
+  if (typeof window === "undefined") return null;
   const entry = clientCache.get(key);
-  if (entry && entry.expiry > Date.now()) return entry.data as T;
-  return null;
+  if (!entry) return null;
+  if (entry.expiry <= Date.now()) {
+    clientCache.delete(key);
+    return null;
+  }
+  // Refresh LRU order
+  clientCache.delete(key);
+  clientCache.set(key, entry);
+  return entry.data as T;
 }
 
 function setCached<T>(key: string, data: T, ttl = CLIENT_CACHE_TTL): void {
+  if (typeof window === "undefined") return;
+  if (clientCache.has(key)) clientCache.delete(key);
+  while (clientCache.size >= MAX_CLIENT_CACHE_ENTRIES) {
+    const oldestKey = clientCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    clientCache.delete(oldestKey);
+  }
   clientCache.set(key, { data, expiry: Date.now() + ttl });
 }
 
@@ -607,6 +624,7 @@ async function getPage(endpoint: string, page: number, signal?: AbortSignal): Pr
       query: { page, language: clientLang() },
       signal,
       timeoutMs: 8_000,
+      next: { revalidate: 300 },
     });
     if (env.success && env.data?.results) {
       return env.data.results.map((r) => mapTMDBToMovieOrShow(r));
@@ -632,6 +650,7 @@ async function getPageWithTotal(
       query: { page, language: clientLang() },
       signal,
       timeoutMs: 8_000,
+      next: { revalidate: 300 },
     });
     if (env.success && env.data?.results) {
       return {
@@ -1395,6 +1414,7 @@ export const getMediaDetails = cache(async function getMediaDetails(
       query: { language: clientLang() },
       signal,
       timeoutMs: 10_000,
+      next: { revalidate: 600 },
     });
     if (env.success && env.data) {
       const mapped = mapTMDBToMovieOrShow(env.data, isTV ? "series" : "movie");
@@ -1496,7 +1516,7 @@ export const getSeasonDetails = cache(async function getSeasonDetails(
   try {
     const env = await httpJson<ApiEnvelope<SeasonDetails>>(
       `/tv/${id}/season/${seasonNumber}`,
-      { query: { language: clientLang() }, signal, timeoutMs: 10_000 },
+      { query: { language: clientLang() }, signal, timeoutMs: 10_000, next: { revalidate: 600 } },
     );
     if (env.success && env.data) {
       setCached(cacheKey, env.data, 10 * 60 * 1000);
@@ -1913,6 +1933,7 @@ export async function getMovieGenres(signal?: AbortSignal): Promise<Genre[]> {
       query: { language: clientLang() },
       signal,
       timeoutMs: 10_000,
+      next: { revalidate: 3600 },
     });
     if (env.success && Array.isArray(env.data)) return env.data;
   } catch (err) {
@@ -1935,6 +1956,7 @@ export async function getTVGenres(signal?: AbortSignal): Promise<Genre[]> {
       query: { language: clientLang() },
       signal,
       timeoutMs: 10_000,
+      next: { revalidate: 3600 },
     });
     if (env.success && Array.isArray(env.data)) return env.data;
   } catch (err) {

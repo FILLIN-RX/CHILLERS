@@ -1,6 +1,7 @@
 import axios from 'axios';
 import https from 'https';
 import querystring from 'querystring';
+import { normalizeVodHostName, recordVodOutcome, setVodCooldown } from '../vod-provider-score';
 
 const ipv4Agent = new https.Agent({ family: 4, keepAlive: true });
 
@@ -12,11 +13,156 @@ export interface DirectStreamResult {
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 const TAG = '[DirectScraper]';
+const HOST_COOLDOWN_MS = 3 * 60 * 1000;
+const hostCooldowns = new Map<string, { until: number; reason: string }>();
+
+function getHostKey(url: string): string | null {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function isHostCircuitBroken(url: string): string | null {
+  const host = getHostKey(url);
+  if (!host) return null;
+  const entry = hostCooldowns.get(host);
+  if (!entry) return null;
+  if (Date.now() >= entry.until) {
+    hostCooldowns.delete(host);
+    return null;
+  }
+  return entry.reason;
+}
+
+function tripHostCooldownIfBlocked(url: string, err: unknown): void {
+  const host = getHostKey(url);
+  if (!host) return;
+  const msg = err instanceof Error ? err.message : String(err);
+  const status = (err as { response?: { status?: number } })?.response?.status;
+  const code = (err as { code?: string })?.code;
+  const isHostBlock =
+    status === 403 ||
+    status === 429 ||
+    code === 'ERR_TOO_MANY_REDIRECTS' ||
+    code === 'ENOTFOUND' ||
+    code === 'ECONNREFUSED' ||
+    /maximum number of redirects exceeded|status code (403|429)/i.test(msg);
+
+  if (!isHostBlock) return;
+  const until = Date.now() + HOST_COOLDOWN_MS;
+  const reason = status ? `HTTP ${status}` : (code || msg.slice(0, 80));
+  hostCooldowns.set(host, { until, reason });
+  setVodCooldown('host', normalizeVodHostName(host), until);
+  console.warn(`${TAG} Circuit-breaker hôte ouvert pour "${host}" (${reason}) — cooldown ${HOST_COOLDOWN_MS / 1000}s`);
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function isFakeOrPromoUrl(url: string): boolean {
-  return /\/(taunt|promo)\//i.test(url);
+export function isFakeOrPromoUrl(url: string): boolean {
+  return /\/(taunt|promo|troll)\//i.test(url) || /bigbuckbunny|test-videos\.co\.uk|sample-videos/i.test(url);
+}
+
+export function decodeEmbedUrl(raw: string): string {
+  if (!raw || typeof raw !== 'string') return '';
+  return raw
+    .trim()
+    .replace(/\\\//g, '/')
+    .replace(/\\u0026/gi, '&')
+    .replace(/&amp;|&#0*38;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>');
+}
+
+const VOE_SEPARATORS = ['@$', '^^', '~@', '%?', '*~', '!!', '#&'];
+
+function rot13(value: string): string {
+  return value.replace(/[A-Za-z]/g, (c) => {
+    const base = c <= 'Z' ? 65 : 97;
+    return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+  });
+}
+
+/**
+ * Décode le payload JSON obfusqué des lecteurs VOE / clones :
+ * rot13 → suppression des séparateurs → base64 → décalage ASCII -3 → inversion → base64 → JSON.
+ */
+export function decodeVoePayload(encoded: string): Record<string, unknown> | null {
+  if (!encoded || typeof encoded !== 'string') return null;
+  const trimmed = encoded.trim();
+  if (!trimmed) return null;
+  try {
+    let step = rot13(trimmed);
+    for (const sep of VOE_SEPARATORS) {
+      if (step.includes(sep)) step = step.split(sep).join('');
+    }
+    step = step.replace(/_/g, '');
+    const firstDecoded = Buffer.from(step, 'base64').toString('utf8');
+    if (!firstDecoded) return null;
+    const unshifted = Array.from(firstDecoded)
+      .map((c) => String.fromCharCode(c.charCodeAt(0) - 3))
+      .join('');
+    const reversed = Array.from(unshifted).reverse().join('');
+    const jsonText = Buffer.from(reversed, 'base64').toString('utf8');
+    const parsed: unknown = JSON.parse(jsonText);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+export function extractVoeSources(html: string): Array<{ url: string; type: 'hls' | 'mp4' }> {
+  if (!html || typeof html !== 'string') return [];
+  const results: Array<{ url: string; type: 'hls' | 'mp4' }> = [];
+  const seen = new Set<string>();
+
+  const pushUrl = (rawUrl: unknown, forcedType?: 'hls' | 'mp4') => {
+    if (typeof rawUrl !== 'string') return;
+    const cleaned = decodeEmbedUrl(rawUrl);
+    if (!/^https?:\/\//i.test(cleaned) || isFakeOrPromoUrl(cleaned) || seen.has(cleaned)) return;
+    seen.add(cleaned);
+    const type: 'hls' | 'mp4' = forcedType ?? (/\.mp4(\?|$)/i.test(cleaned) ? 'mp4' : 'hls');
+    results.push({ url: cleaned, type });
+  };
+
+  // 1. Nouveau format VOE : <script type="application/json">["<blob>"]</script>
+  for (const m of html.matchAll(/<script[^>]*type\s*=\s*["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    const rawBody = m[1].trim();
+    if (!rawBody) continue;
+    let candidates: string[] = [];
+    try {
+      const parsed = JSON.parse(rawBody);
+      if (Array.isArray(parsed)) {
+        candidates = parsed.filter((item): item is string => typeof item === 'string');
+      } else if (typeof parsed === 'string') {
+        candidates = [parsed];
+      }
+    } catch {
+      const strMatch = rawBody.match(/["']([^"']{20,})["']/);
+      if (strMatch) candidates = [strMatch[1]];
+    }
+    for (const blob of candidates) {
+      const payload = decodeVoePayload(blob);
+      if (!payload) continue;
+      if (typeof payload.source === 'string') pushUrl(payload.source);
+      if (typeof payload.direct_access_url === 'string') pushUrl(payload.direct_access_url, 'mp4');
+      if (typeof payload.hls === 'string') pushUrl(payload.hls, 'hls');
+      if (typeof payload.mp4 === 'string') pushUrl(payload.mp4, 'mp4');
+    }
+  }
+
+  // 2. Ancien format VOE en clair : player.setup({ "hls": "...", "mp4": "..." })
+  for (const m of html.matchAll(/["'](hls|mp4)["']\s*:\s*["']((?:https?:)?\/\/[^"']+)["']/gi)) {
+    const kind = m[1].toLowerCase() === 'mp4' ? 'mp4' : 'hls';
+    const raw = m[2].startsWith('//') ? `https:${m[2]}` : m[2];
+    pushUrl(raw, kind);
+  }
+
+  return results;
 }
 
 function isDirectVideoUrl(url: string): boolean {
@@ -37,6 +183,7 @@ async function isUrlReachable(url: string, referer: string): Promise<boolean> {
   try {
     await axios.head(url, {
       timeout: 8000,
+      maxRedirects: 5,
       httpsAgent: ipv4Agent,
       validateStatus: (s) => s >= 200 && s < 400,
       headers: { 'User-Agent': UA, Referer: referer },
@@ -46,6 +193,7 @@ async function isUrlReachable(url: string, referer: string): Promise<boolean> {
     try {
       const res = await axios.get(url, {
         timeout: 8000,
+        maxRedirects: 5,
         httpsAgent: ipv4Agent,
         responseType: 'stream',
         validateStatus: (s) => s >= 200 && s < 400,
@@ -600,28 +748,58 @@ function normalizeUrl(raw: string, base: string): string | null {
   }
 }
 
-function findVideoInHtml(html: string, baseUrl: string): { url: string; type: 'hls' | 'mp4' } | null {
-  // 1. HLS en clair (absolu ou protocole-relatif — les clones VOE utilisent `//`)
-  const hls = html.match(/(?:https?:)?\/\/[^\s"'<>\\)]+?\.m3u8(?:\?[^\s"'<>\\)]*)?/i);
-  if (hls?.[0]) {
-    const url = normalizeUrl(hls[0], baseUrl);
-    if (url && !isFakeOrPromoUrl(url)) return { url, type: 'hls' };
+export function findVideoInHtml(
+  html: string,
+  baseUrl: string,
+  preferMp4 = false,
+): { url: string; type: 'hls' | 'mp4' } | null {
+  // 0. Payloads VOE / clones obfusqués ou format `{ "hls": ... }`
+  const voeSources = extractVoeSources(html);
+  if (voeSources.length > 0) {
+    const preferred = voeSources.find((s) => s.type === (preferMp4 ? 'mp4' : 'hls'));
+    return preferred ?? voeSources[0];
   }
-  // 2. Patterns JS (file:, sources:, src:…)
-  const js = html.match(
-    /(?:file|fileSrc|videoSrc|sources|src)\s*[:=]\s*["']((?:https?:)?\/\/[^"']+?\.(?:m3u8|mp4)(?:\?[^"']*)?)["']/i
+
+  // 1. Patterns JS explicites (sources:, file:, src:…) en sautant les leurres (/troll/, /promo/, /taunt/)
+  const jsMatches = html.matchAll(
+    /(?:file|fileSrc|videoSrc|sources|src)\s*[:=]\s*(?:\[\s*\{\s*src\s*:\s*)?["']((?:https?:)?\/\/[^"']+?\.(?:m3u8|mp4)(?:\?[^"']*)?)["']/gi
   );
-  if (js?.[1]) {
-    const url = normalizeUrl(js[1], baseUrl);
-    if (url && !isFakeOrPromoUrl(url)) return { url, type: /\.m3u8/i.test(url) ? 'hls' : 'mp4' };
+  let jsHlsFallback: string | null = null;
+  let jsMp4Fallback: string | null = null;
+  for (const m of jsMatches) {
+    const url = normalizeUrl(decodeEmbedUrl(m[1]), baseUrl);
+    if (!url || isFakeOrPromoUrl(url)) continue;
+    if (/\.m3u8(\?|$)/i.test(url)) {
+      if (!preferMp4) return { url, type: 'hls' };
+      if (!jsHlsFallback) jsHlsFallback = url;
+    } else if (!jsMp4Fallback) {
+      if (preferMp4) return { url, type: 'mp4' };
+      jsMp4Fallback = url;
+    }
   }
-  // 3. MP4 en clair
-  const mp4 = html.match(/(?:https?:)?\/\/[^\s"'<>\\)]+?\.mp4(?:\?[^\s"'<>\\)]*)?/i);
-  if (mp4?.[0]) {
-    const url = normalizeUrl(mp4[0], baseUrl);
-    if (url && !isFakeOrPromoUrl(url)) return { url, type: 'mp4' };
+  if (preferMp4 && jsHlsFallback) return { url: jsHlsFallback, type: 'hls' };
+  if (jsMp4Fallback) return { url: jsMp4Fallback, type: 'mp4' };
+  if (jsHlsFallback) return { url: jsHlsFallback, type: 'hls' };
+
+  const findHls = () => {
+    for (const m of html.matchAll(/(?:https?:)?\/\/[^\s"'<>\\)]+?\.m3u8(?:\?[^\s"'<>\\)]*)?/gi)) {
+      const url = normalizeUrl(decodeEmbedUrl(m[0]), baseUrl);
+      if (url && !isFakeOrPromoUrl(url)) return { url, type: 'hls' as const };
+    }
+    return null;
+  };
+  const findMp4 = () => {
+    for (const m of html.matchAll(/(?:https?:)?\/\/[^\s"'<>\\)]+?\.mp4(?:\?[^\s"'<>\\)]*)?/gi)) {
+      const url = normalizeUrl(decodeEmbedUrl(m[0]), baseUrl);
+      if (url && !isFakeOrPromoUrl(url)) return { url, type: 'mp4' as const };
+    }
+    return null;
+  };
+
+  if (preferMp4) {
+    return findMp4() ?? findHls();
   }
-  return null;
+  return findHls() ?? findMp4();
 }
 
 async function fetchEmbedHtml(embedUrl: string): Promise<{ html: string; finalUrl: string } | null> {
@@ -646,7 +824,16 @@ async function fetchEmbedHtml(embedUrl: string): Promise<{ html: string; finalUr
   return { html: res.data, finalUrl };
 }
 
-export async function scrapeGenericEmbed(embedUrl: string, depth = 0): Promise<DirectStreamResult | null> {
+export async function scrapeGenericEmbed(
+  embedUrl: string,
+  depth = 0,
+  preferMp4 = false,
+): Promise<DirectStreamResult | null> {
+  const blocked = isHostCircuitBroken(embedUrl);
+  if (blocked) {
+    console.log(`${TAG} Generic: circuit-breaker actif pour "${embedUrl.slice(0, 80)}" (${blocked})`);
+    return null;
+  }
   console.log(`${TAG} Generic: résolution de "${embedUrl.slice(0, 100)}"`);
   try {
     const page = await fetchEmbedHtml(embedUrl);
@@ -655,11 +842,11 @@ export async function scrapeGenericEmbed(embedUrl: string, depth = 0): Promise<D
       return null;
     }
 
-    let found = findVideoInHtml(page.html, page.finalUrl);
+    let found = findVideoInHtml(page.html, page.finalUrl, preferMp4);
 
     if (!found) {
       const decoded = decodePacker(page.html);
-      if (decoded) found = findVideoInHtml(decoded, page.finalUrl);
+      if (decoded) found = findVideoInHtml(decoded, page.finalUrl, preferMp4);
       if (found) console.log(`${TAG} Generic: URL trouvée dans le script P.A.C.K.E.R`);
     }
 
@@ -667,10 +854,10 @@ export async function scrapeGenericEmbed(embedUrl: string, depth = 0): Promise<D
     if (!found && depth < 2) {
       const iframe = page.html.match(/<iframe[^>]+src\s*=\s*["']([^"']+)["']/i)?.[1];
       if (iframe && !iframe.startsWith('about:blank')) {
-        const next = normalizeUrl(iframe, page.finalUrl);
+        const next = normalizeUrl(decodeEmbedUrl(iframe), page.finalUrl);
         if (next && next !== embedUrl) {
           console.log(`${TAG} Generic: saut d'iframe → ${next.slice(0, 100)}`);
-          return scrapeGenericEmbed(next, depth + 1);
+          return scrapeGenericEmbed(next, depth + 1, preferMp4);
         }
       }
     }
@@ -688,6 +875,7 @@ export async function scrapeGenericEmbed(embedUrl: string, depth = 0): Promise<D
     console.log(`${TAG} Generic: ✅ ${found.type} → ${found.url.slice(0, 120)}`);
     return { directUrl: found.url, type: found.type, referer: page.finalUrl };
   } catch (err) {
+    tripHostCooldownIfBlocked(embedUrl, err);
     console.log(`${TAG} Generic: erreur ${err instanceof Error ? err.message : String(err)}`);
   }
   return null;
@@ -696,27 +884,48 @@ export async function scrapeGenericEmbed(embedUrl: string, depth = 0): Promise<D
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 export async function scrapeDirectStream(embedUrl: string, preferHls = false): Promise<DirectStreamResult | null> {
-  const normalized = normalizeEmbedInput(embedUrl);
+  const normalized = normalizeEmbedInput(decodeEmbedUrl(embedUrl));
   if (normalized !== embedUrl) {
-    console.log(`${TAG} scrapeDirectStream: code nu normalisé en embed Uqload → ${normalized}`);
+    console.log(`${TAG} scrapeDirectStream: URL normalisée → ${normalized}`);
   }
   const target = normalized;
-  console.log(`${TAG} scrapeDirectStream("${target.slice(0, 100)}")`);
+  const hostBlocked = isHostCircuitBroken(target);
+  const hostName = normalizeVodHostName(target);
+  if (hostBlocked) {
+    console.log(`${TAG} scrapeDirectStream: circuit-breaker actif pour "${hostName}" (${hostBlocked})`);
+    recordVodOutcome('host', hostName, 'fail', { latencyMs: 0, error: hostBlocked });
+    return null;
+  }
 
-  if (isDoodstreamUrl(target)) {
-    console.log(`${TAG} → détecté comme Doodstream`);
-    return scrapeDoodstreamEmbed(target);
+  console.log(`${TAG} scrapeDirectStream("${target.slice(0, 100)}")`);
+  const t0 = Date.now();
+  let result: DirectStreamResult | null = null;
+  let errorMsg: string | undefined;
+
+  try {
+    if (isDoodstreamUrl(target)) {
+      console.log(`${TAG} → détecté comme Doodstream`);
+      result = await scrapeDoodstreamEmbed(target);
+    } else if (isUqloadUrl(target)) {
+      console.log(`${TAG} → détecté comme Uqload`);
+      result = await scrapeUqloadEmbed(target, preferHls);
+    } else if (isVidzyUrl(target)) {
+      console.log(`${TAG} → détecté comme Vidzy`);
+      result = await scrapeVidzyEmbed(target);
+    } else {
+      console.log(`${TAG} → hôte non reconnu, tentative générique (VOE, clones…)`);
+      result = await scrapeGenericEmbed(target, 0, !preferHls);
+    }
+  } catch (err) {
+    tripHostCooldownIfBlocked(target, err);
+    errorMsg = err instanceof Error ? err.message : String(err);
   }
-  if (isUqloadUrl(target)) {
-    console.log(`${TAG} → détecté comme Uqload`);
-    return scrapeUqloadEmbed(target, preferHls);
-  }
-  if (isVidzyUrl(target)) {
-    console.log(`${TAG} → détecté comme Vidzy`);
-    return scrapeVidzyEmbed(target);
-  }
-  console.log(`${TAG} → hôte non reconnu, tentative générique (VOE, clones…)`);
-  return scrapeGenericEmbed(target);
+
+  recordVodOutcome('host', hostName, result?.directUrl ? 'direct' : 'fail', {
+    latencyMs: Date.now() - t0,
+    error: result?.directUrl ? undefined : (errorMsg || 'no direct stream'),
+  });
+  return result;
 }
 
 /**
@@ -839,7 +1048,11 @@ export const DirectScraper = {
   scrapeDoodstreamEmbed,
   scrapeUqloadEmbed,
   isDeadEmbedPage,
+  isFakeOrPromoUrl,
   normalizeEmbedInput,
+  decodeEmbedUrl,
+  decodeVoePayload,
+  extractVoeSources,
 };
 
 export { isDoodstreamUrl, isUqloadUrl, isVidzyUrl, extractCodeFromUrl, extractUqloadCode, getUqloadDirectLink, scrapeVidzyEmbed };

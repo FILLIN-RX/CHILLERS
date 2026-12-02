@@ -67,7 +67,7 @@ function withTimeout<T>(promise: Promise<T | null>, ms: number): Promise<T | nul
 }
 
 function isDirectMediaUrl(url: string): boolean {
-  if (/\/(taunt|promo)\//i.test(url)) return false;
+  if (/\/(taunt|promo|troll)\//i.test(url)) return false;
   return /\.(mp4|webm|m3u8|ts|m4s)(\?|$)/i.test(url);
 }
 
@@ -77,13 +77,14 @@ function directTypeOf(url: string): 'mp4' | 'hls' {
 
 /**
  * Retourne le Referer CDN attendu pour une URL directe connue.
- * Les CDN Vidzy/Uqload refusent ou servent une vidéo leurre sans ce header.
+ * Les CDN Vidzy/Uqload/fsvid refusent ou servent une vidéo leurre sans ce header.
  */
 function refererForDirectUrl(url: string): string | undefined {
   try {
     const host = new URL(url).hostname;
     if (/vidzy\./i.test(host)) return 'https://vidzy.cc/';
     if (/uqload\./i.test(host)) return 'https://uqload.is/';
+    if (/fsvid\./i.test(host)) return 'https://fsvid.lol/';
     if (/dood\.|playmogo\.|d000\./i.test(host)) return 'https://doodstream.com/';
     if (/streamtape\./i.test(host)) return 'https://streamtape.com/';
     if (/voe\./i.test(host)) return 'https://voe.sx/';

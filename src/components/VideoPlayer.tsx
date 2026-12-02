@@ -32,6 +32,9 @@ interface VideoPlayerProps {
   /** Referer CDN remonté par la page qui a résolu le stream (HLS Uqload/Vidzy). */
   streamReferer?: string | null;
   onLanguageChange?: (lang: "fr" | "vostfr") => void;
+  hasNextEpisode?: boolean;
+  nextEpisodeLabel?: string;
+  onNextEpisode?: () => void;
   onBack?: () => void;
   onOpenDetails?: (item: MovieOrShow) => void;
   compact?: boolean;
@@ -42,7 +45,18 @@ const RESUME_MIN_SECONDS = 5;
 const SEEK_STEP_SECONDS = 10;
 const VOLUME_STEP = 0.1;
 
-export default function VideoPlayer({ item, episode, audioVersion = "fr", streamReferer, onLanguageChange, onBack, compact = false }: VideoPlayerProps) {
+export default function VideoPlayer({
+  item,
+  episode,
+  audioVersion = "fr",
+  streamReferer,
+  onLanguageChange,
+  hasNextEpisode = false,
+  nextEpisodeLabel,
+  onNextEpisode,
+  onBack,
+  compact = false,
+}: VideoPlayerProps) {
   const { lang, translate: _ } = useLanguage();
   const { token, user, updateUser } = useAuthStore();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -81,6 +95,9 @@ export default function VideoPlayer({ item, episode, audioVersion = "fr", stream
   const [autoplay, setAutoplay] = useState(true);
   const [settingsTab, setSettingsTab] = useState<"main" | "speed" | "quality" | "subtitles" | "audio">("main");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showNextOverlay, setShowNextOverlay] = useState(false);
+  const [nextCountdown, setNextCountdown] = useState<number | null>(null);
+  const hasAppliedResumeRef = useRef(false);
 
   const currentEpisode = episode;
   const mediaKey = `${item.id}:${currentEpisode?.id ?? `${currentEpisode?.season ?? 0}:${currentEpisode?.number ?? 0}`}`;
@@ -770,29 +787,107 @@ export default function VideoPlayer({ item, episode, audioVersion = "fr", stream
     setShowSpeedMenu(false);
   }, []);
 
-  /* ───────── Reprise au chargement ───────── */
+  /* ───────── Reprise au chargement (localStorage + backend multi-appareils) ───────── */
+  const serverResumeEntry = useMemo(() => {
+    const list = user?.continueWatching as
+      | Array<{ tmdbId?: string; season?: number; episode?: number; progress?: number; updatedAt?: string }>
+      | undefined;
+    if (!Array.isArray(list)) return null;
+    return (
+      list.find(
+        (cw) =>
+          String(cw.tmdbId) === String(item.id) &&
+          (cw.season ?? null) === (currentEpisode?.season ?? null) &&
+          (cw.episode ?? null) === (currentEpisode?.number ?? null),
+      ) ?? null
+    );
+  }, [user?.continueWatching, item.id, currentEpisode?.season, currentEpisode?.number]);
+
+  const applySavedResume = useCallback(
+    (video: HTMLVideoElement) => {
+      if (hasAppliedResumeRef.current) return;
+
+      let localTime = 0;
+      let localUpdatedAt = 0;
+      try {
+        const saved = localStorage.getItem(progressKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Number.isFinite(parsed?.time) && parsed.time > RESUME_MIN_SECONDS) {
+            localTime = parsed.time;
+            localUpdatedAt = Number(parsed?.updatedAt) || 0;
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+
+      let serverTime = 0;
+      let serverUpdatedAt = 0;
+      if (
+        serverResumeEntry &&
+        typeof serverResumeEntry.progress === "number" &&
+        Number.isFinite(serverResumeEntry.progress) &&
+        serverResumeEntry.progress > RESUME_MIN_SECONDS
+      ) {
+        serverTime = serverResumeEntry.progress;
+        serverUpdatedAt = serverResumeEntry.updatedAt ? Date.parse(String(serverResumeEntry.updatedAt)) || 0 : 0;
+      }
+
+      const chosenTime =
+        serverTime > 0 && (localTime <= 0 || serverUpdatedAt > localUpdatedAt)
+          ? serverTime
+          : localTime;
+
+      const dur = video.duration || 0;
+      if (chosenTime <= RESUME_MIN_SECONDS || (dur > 0 && chosenTime >= dur - 15)) return;
+
+      hasAppliedResumeRef.current = true;
+      video.currentTime = chosenTime;
+      setCurrentTime(chosenTime);
+      // Reprise au-delà du point de rupture : pas de pub rétroactive.
+      onContentSeeked(chosenTime);
+      const minutes = Math.floor(chosenTime / 60);
+      const seconds = Math.floor(chosenTime % 60);
+      setNotification({
+        title: "Reprise de la lecture",
+        message: `Reprise à ${minutes}:${String(seconds).padStart(2, "0")}`,
+      });
+      setTimeout(() => setNotification(null), 2500);
+    },
+    [onContentSeeked, progressKey, serverResumeEntry],
+  );
+
+  useEffect(() => {
+    hasAppliedResumeRef.current = false;
+  }, [mediaKey]);
+
+  useEffect(() => {
+    if (nextCountdown === null) return;
+    const timer = setTimeout(() => {
+      if (nextCountdown <= 1) {
+        setShowNextOverlay(false);
+        setNextCountdown(null);
+        onNextEpisode?.();
+      } else {
+        setNextCountdown(nextCountdown - 1);
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [nextCountdown, onNextEpisode]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || video.readyState < 1 || video.currentTime > RESUME_MIN_SECONDS) return;
+    applySavedResume(video);
+  }, [applySavedResume]);
+
   const handleLoadedMetadata = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
     setDuration(video.duration || 0);
-    const saved = localStorage.getItem(progressKey);
-    if (!saved) return;
-    try {
-      const parsed = JSON.parse(saved);
-      if (Number.isFinite(parsed?.time) && parsed.time > RESUME_MIN_SECONDS) {
-        video.currentTime = parsed.time;
-        // Reprise au-delà du point de rupture : pas de pub rétroactive.
-        onContentSeeked(parsed.time);
-        const minutes = Math.floor(parsed.time / 60);
-        const seconds = Math.floor(parsed.time % 60);
-        setNotification({
-          title: "Reprise de la lecture",
-          message: `Reprise à ${minutes}:${String(seconds).padStart(2, "0")}`,
-        });
-        setTimeout(() => setNotification(null), 2500);
-      }
-    } catch { /* ignore */ }
-  }, [onContentSeeked, progressKey]);
+    applySavedResume(video);
+  }, [applySavedResume]);
 
   /* ───────── Raccourcis clavier (Style YouTube) ───────── */
   useEffect(() => {
@@ -917,6 +1012,7 @@ export default function VideoPlayer({ item, episode, audioVersion = "fr", stream
             onPlay={() => setIsPlaying(true)}
             onEnded={() => {
               setIsPlaying(false);
+              try { localStorage.removeItem(progressKey); } catch {}
               if (token) {
                 userService.markAsWatched(token, {
                   tmdbId: String(item.id),
@@ -931,7 +1027,12 @@ export default function VideoPlayer({ item, episode, audioVersion = "fr", stream
                   }
                 }).catch(console.error);
               }
-              if (onBack) onBack();
+              if (hasNextEpisode && onNextEpisode) {
+                setShowNextOverlay(true);
+                setNextCountdown(autoplay ? 5 : null);
+              } else if (onBack) {
+                onBack();
+              }
             }}
             onPause={() => setIsPlaying(false)}
             onWaiting={() => setIsBuffering(true)}
@@ -1151,6 +1252,24 @@ export default function VideoPlayer({ item, episode, audioVersion = "fr", stream
                       {isPlaying ? "Pause (k)" : "Lire (k)"}
                     </span>
                   </button>
+
+                  {hasNextEpisode && onNextEpisode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNextOverlay(false);
+                        setNextCountdown(null);
+                        onNextEpisode();
+                      }}
+                      className="group/btn relative p-2 min-w-11 min-h-11 text-white hover:text-white transition-opacity flex items-center justify-center cursor-pointer"
+                      aria-label="Épisode suivant"
+                    >
+                      <SkipForward className="w-5 h-5" weight="fill" />
+                      <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-black/80 text-white text-[11px] font-medium rounded whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity">
+                        {nextEpisodeLabel ? `Suivant · ${nextEpisodeLabel}` : "Épisode suivant"}
+                      </span>
+                    </button>
+                  )}
 
                   {/* Volume : le slider est au tap sur mobile (pas de hover), en expansion au survol sur desktop */}
                   <div className="flex items-center group/vol relative">
@@ -1565,6 +1684,50 @@ export default function VideoPlayer({ item, episode, audioVersion = "fr", stream
               <button onClick={() => setDismissPortraitPrompt(true)} aria-label="Fermer" className="shrink-0 p-1.5 text-white/60 hover:text-white rounded-[5px] hover:bg-white/10">
                 <X className="h-4 w-4" />
               </button>
+            </div>
+          )}
+
+          {/* ─── Overlay fin d'épisode : Épisode suivant ─── */}
+          {showNextOverlay && hasNextEpisode && onNextEpisode && (
+            <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/85 backdrop-blur-md p-6">
+              <div className="max-w-md w-full rounded-2xl bg-zinc-900/95 border border-white/10 p-6 text-center shadow-2xl space-y-4">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-brand-primary">
+                  {nextCountdown !== null ? `Épisode suivant dans ${nextCountdown} s` : "Épisode terminé"}
+                </p>
+                {nextEpisodeLabel && (
+                  <p className="text-base sm:text-lg font-bold text-white line-clamp-2">
+                    {nextEpisodeLabel}
+                  </p>
+                )}
+                <div className="flex items-center justify-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNextOverlay(false);
+                      setNextCountdown(null);
+                      if (videoRef.current) {
+                        videoRef.current.currentTime = 0;
+                        videoRef.current.play?.().catch(() => {});
+                      }
+                    }}
+                    className="px-4 py-2.5 rounded-[5px] text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
+                  >
+                    {nextCountdown !== null ? "Annuler" : "Revoir"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNextOverlay(false);
+                      setNextCountdown(null);
+                      onNextEpisode();
+                    }}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-[5px] text-xs font-bold bg-brand-primary text-white hover:bg-brand-primary/90 transition-colors shadow-lg cursor-pointer"
+                  >
+                    <SkipForward className="h-4 w-4" weight="fill" />
+                    Épisode suivant
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </>

@@ -85,6 +85,30 @@ export default function MultiDownloadModal({
   const epLabelOf = (task: DownloadTask) =>
     `S${task.season ?? 1}E${String(task.episodeNumber ?? 1).padStart(2, "0")}`;
 
+  const retryFailed = () => {
+    tasks
+      .filter((t) => t.status === "error")
+      .forEach((t) => batch.retryOne(t.id));
+  };
+
+  const overallPercent =
+    totals.total > 0
+      ? Math.min(
+          100,
+          Math.round(
+            (tasks.reduce((sum, t) => {
+              if (t.status === "done") return sum + 1;
+              if (t.status === "downloading" && t.totalBytes && t.totalBytes > 0) {
+                return sum + Math.min(0.99, t.bytesDownloaded / t.totalBytes);
+              }
+              return sum;
+            }, 0) /
+              totals.total) *
+              100,
+          ),
+        )
+      : 0;
+
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md animate-fade-in"
@@ -162,6 +186,21 @@ export default function MultiDownloadModal({
               <X className="h-4 w-4 text-white" />
             </button>
           </div>
+
+          {started && !ios && totals.total > 0 && (
+            <div className="mt-3 space-y-1">
+              <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-400">
+                <span>File d’attente ({totals.done}/{totals.total})</span>
+                <span className="tabular-nums">{overallPercent}%</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-brand-primary transition-all duration-300"
+                  style={{ width: `${overallPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* List */}
@@ -383,6 +422,14 @@ export default function MultiDownloadModal({
                   className="flex-1 px-4 py-3 rounded-[5px] font-bold text-sm bg-zinc-800 text-white hover:bg-zinc-700 transition-all cursor-pointer"
                 >
                   Tout arrêter
+                </button>
+              )}
+              {totals.running === 0 && totals.queued === 0 && totals.failed > 0 && (
+                <button
+                  onClick={retryFailed}
+                  className="flex-1 px-4 py-3 rounded-[5px] font-bold text-sm bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 transition-all cursor-pointer"
+                >
+                  Réessayer ({totals.failed})
                 </button>
               )}
               {totals.running === 0 && (totals.done > 0 || totals.canceled > 0) && (

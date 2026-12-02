@@ -10,7 +10,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import gsap from "gsap";
 import { ArrowRight, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { getMatches } from "@/services/matches";
 import { isMajorCompetition, formatMatchDay, formatMatchTime } from "@/lib/match-poster";
@@ -39,7 +38,8 @@ export default function SportsMatchesRow({
   className?: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const autoTween = useRef<gsap.core.Tween | null>(null);
+  const autoScrollPausedRef = useRef(false);
+  const userInteractedRef = useRef(false);
   const [isHovered, setIsHovered] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -92,64 +92,50 @@ export default function SportsMatchesRow({
     };
   }, [updateScrollState, cards.length]);
 
-  // Carrousel : défilement automatique (desktop, motion réduite respectée).
+  // Carrousel : défilement automatique léger via requestAnimationFrame (sans GSAP).
+  useEffect(() => {
+    autoScrollPausedRef.current = isHovered;
+  }, [isHovered]);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (window.innerWidth < 768) return;
     const el = scrollRef.current;
-    if (!el || !document.contains(el)) return;
+    if (!el || cards.length === 0) return;
 
-    const maxScroll = el.scrollWidth - el.clientWidth;
-    if (maxScroll <= 0) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+    let pauseUntil = 0;
+    const speedPxPerSec = 30;
 
-    const tween = gsap.to(el, {
-      scrollLeft: maxScroll,
-      duration: maxScroll / 0.5 / 60,
-      ease: "none",
-      paused: isHovered,
-      repeat: -1,
-      yoyo: false,
-      onRepeat: () => {
-        if (document.contains(el)) {
-          gsap.set(el, { scrollLeft: 0 });
+    const step = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      if (!autoScrollPausedRef.current && !userInteractedRef.current && now >= pauseUntil) {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        if (maxScroll > 0) {
+          if (el.scrollLeft >= maxScroll - 1) {
+            el.scrollLeft = 0;
+            pauseUntil = now + 800;
+          } else {
+            el.scrollLeft += speedPxPerSec * dt;
+          }
         }
-      },
-      repeatDelay: 0.8,
-      onUpdate: updateScrollState,
-      onInterrupt: () => {
-        autoTween.current = null;
-      },
-    });
-
-    autoTween.current = tween;
-
-    return () => {
-      if (tween) tween.kill();
-      autoTween.current = null;
+      }
+      rafId = requestAnimationFrame(step);
     };
-  }, [isHovered, updateScrollState, cards.length]);
 
-  useEffect(() => {
-    const tween = autoTween.current;
-    if (!tween) return;
-    if (isHovered) {
-      tween.pause();
-    } else {
-      tween.resume();
-    }
-  }, [isHovered]);
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [cards.length]);
 
   const scrollBy = (amount: number) => {
     const el = scrollRef.current;
     if (!el || !document.contains(el)) return;
-    if (autoTween.current) autoTween.current.kill();
-    gsap.to(el, {
-      scrollLeft: el.scrollLeft + amount,
-      duration: 0.6,
-      ease: "power3.out",
-      onUpdate: updateScrollState,
-    });
+    userInteractedRef.current = true;
+    el.scrollBy({ left: amount, behavior: "smooth" });
   };
 
   if (!isLoading && cards.length === 0) return null;
@@ -181,9 +167,26 @@ export default function SportsMatchesRow({
       </div>
 
       {isLoading ? (
-        <div className="py-8 px-4 rounded-2xl bg-zinc-900/40 text-center flex items-center justify-center gap-2">
-          <span className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs text-zinc-400 font-medium">Chargement des rencontres...</p>
+        <div className="flex gap-4 sm:gap-5 overflow-hidden py-2 px-1" aria-busy="true">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="relative shrink-0 w-[290px] sm:w-[330px] aspect-[5/2] overflow-hidden rounded-[10px] bg-zinc-900/70 border border-white/5 p-2.5 sm:p-3 flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="h-4 w-24 rounded bg-zinc-800 animate-pulse" />
+                <div className="h-3.5 w-12 rounded bg-red-500/20 animate-pulse" />
+              </div>
+              <div className="flex items-center justify-around">
+                <div className="h-9 w-9 rounded-full bg-zinc-800 skeleton-loading" />
+                <div className="h-9 w-9 rounded-full bg-zinc-800 skeleton-loading" />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="h-3.5 w-36 rounded bg-zinc-800 animate-pulse" />
+                <div className="h-3.5 w-12 rounded bg-zinc-800 animate-pulse" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : cards.length === 0 ? (
         <div className="py-8 px-4 rounded-2xl bg-zinc-900/40 text-center">

@@ -81,7 +81,8 @@ export class FrenchStreamProvider implements StreamingProvider {
       }
     } catch (_) {}
 
-    console.log(`[FrenchStream Provider] Recherche film 1080p pour: "${frenchTitle || movieTitle}" (VO="${originalTitle || 'N/A'}", year=${year || 'non spécifiée'}, lang=${query.language || 'fr'}, directPage=${knownPagePath || 'aucune'})`);
+    const preferMp4 = Boolean(query.preferMp4);
+    console.log(`[FrenchStream Provider] Recherche film 1080p pour: "${frenchTitle || movieTitle}" (VO="${originalTitle || 'N/A'}", year=${year || 'non spécifiée'}, lang=${query.language || 'fr'}, preferMp4=${preferMp4}, directPage=${knownPagePath || 'aucune'})`);
     const result = await getFrenchStreamMovie(
       movieTitle || frenchTitle || originalTitle!,
       (query.language as any) || 'fr',
@@ -90,7 +91,8 @@ export class FrenchStreamProvider implements StreamingProvider {
       originalTitle,
       directors,
       mainActors,
-      frenchTitle
+      frenchTitle,
+      preferMp4
     );
 
     if (result?.streamUrl) {
@@ -102,7 +104,7 @@ export class FrenchStreamProvider implements StreamingProvider {
 
       if (!/\.(mp4|webm|mkv|m3u8)(\?|$)/i.test(result.streamUrl)) {
         try {
-          const directRes = await DirectScraper.resolve(result.streamUrl);
+          const directRes = await DirectScraper.resolve(result.streamUrl, !preferMp4);
           if (directRes?.directUrl) {
             directStreamUrl = directRes.directUrl;
             directType = directRes.type === 'hls' ? 'hls' : 'mp4';
@@ -225,7 +227,8 @@ export class FrenchStreamProvider implements StreamingProvider {
       }
     } catch (_) {}
 
-    console.log(`[FrenchStream Provider] Recherche série 1080p pour: "${frenchTitle || seriesTitle}" S${season}E${episode} (lang=${query.language || 'fr'}, directPage=${knownPagePath || 'aucune'})`);
+    const preferMp4 = Boolean(query.preferMp4);
+    console.log(`[FrenchStream Provider] Recherche série 1080p pour: "${frenchTitle || seriesTitle}" S${season}E${episode} (lang=${query.language || 'fr'}, preferMp4=${preferMp4}, directPage=${knownPagePath || 'aucune'})`);
     const result = await getFrenchStreamEpisode(
       seriesTitle || frenchTitle || originalTitle!,
       season,
@@ -233,7 +236,8 @@ export class FrenchStreamProvider implements StreamingProvider {
       (query.language as any) || 'fr',
       knownPagePath,
       originalTitle,
-      frenchTitle
+      frenchTitle,
+      preferMp4
     );
 
     if (result?.streamUrl) {
@@ -245,7 +249,7 @@ export class FrenchStreamProvider implements StreamingProvider {
 
       if (!/\.(mp4|webm|mkv|m3u8)(\?|$)/i.test(result.streamUrl)) {
         try {
-          const directRes = await DirectScraper.resolve(result.streamUrl);
+          const directRes = await DirectScraper.resolve(result.streamUrl, !preferMp4);
           if (directRes?.directUrl) {
             directStreamUrl = directRes.directUrl;
             directType = directRes.type === 'hls' ? 'hls' : 'mp4';

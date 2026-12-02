@@ -26,6 +26,8 @@ export interface StreamQuery {
   strict1080p?: boolean;
   isIOS?: boolean;
   isAnime?: boolean;
+  /** Privilégie un flux MP4 direct (téléchargement) plutôt que HLS. */
+  preferMp4?: boolean;
 }
 
 export interface StreamingProvider {

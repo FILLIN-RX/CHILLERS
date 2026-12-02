@@ -6,7 +6,7 @@ import {
   getTrendingTV,
   getAnimeSeriesPage,
   getUpcomingMovies,
-} from "@/app/api";
+} from "@/services/media";
 import HomeClientWrapper from "./HomeClientWrapper";
 import HomeSkeleton from "@/components/HomeSkeleton";
 import HomeSecondaryStream from "./HomeSecondaryStream";
@@ -90,9 +90,9 @@ async function HomeCriticalContent() {
   const trendingTVPromise = getCachedTrendingTV().catch(() => []);
   const animeSeriesPromise = getCachedAnimeSeries().catch(() => ({ results: [], totalPages: 1 }));
   const upcomingMoviesPromise = getCachedUpcomingMovies().catch(() => []);
-  // Let the first films paint without waiting on the slower TV/anime sources.
-  // Once those independent requests settle, the carousel adds the remaining slides.
-  const trendingMovies = await settleWithin(trendingMoviesPromise, [], 2500);
+  // Let the first films paint without waiting on slower sources; if cold cache takes
+  // >1.2s, render the UI shell immediately and let promises hydrate the hero & rows.
+  const trendingMovies = await settleWithin(trendingMoviesPromise, [], 1200);
   const heroSlidesPromise = Promise.all([
     trendingMoviesPromise,
     trendingTVPromise,

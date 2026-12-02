@@ -1,20 +1,22 @@
 import { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { API_BASE, getServerApiHeaders } from "@/lib/server-api";
 import { buildMediaMetadata, buildMediaJsonLd } from "@/lib/seo";
+import WatchSkeleton from "@/components/WatchSkeleton";
 import SeasonContent from "./season-content";
 
 type Props = {
   params: Promise<{ id: string; seasonNumber: string }>;
 };
 
-async function fetchSeasonData(id: string) {
+const fetchSeasonData = cache(async function fetchSeasonData(id: string) {
   let d = null;
   const tmdbToken = process.env.TMDB_TOKEN || process.env.NEXT_PUBLIC_TMDB_TOKEN;
   if (tmdbToken) {
     try {
       const tmdbRes = await fetch(`https://api.themoviedb.org/3/tv/${id}?language=fr-FR`, {
         headers: { Authorization: `Bearer ${tmdbToken}` },
+        next: { revalidate: 3600 },
         signal: AbortSignal.timeout(5000),
       });
       const json = await tmdbRes.json();
@@ -29,6 +31,7 @@ async function fetchSeasonData(id: string) {
   if (!d) {
     const res = await fetch(`${API_BASE}/tv/${id}?language=fr`, {
       headers: getServerApiHeaders(),
+      next: { revalidate: 600 },
       signal: AbortSignal.timeout(8000),
     });
     const json = await res.json().catch(() => null);
@@ -37,7 +40,7 @@ async function fetchSeasonData(id: string) {
     }
   }
   return d;
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, seasonNumber } = await params;
@@ -74,8 +77,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {};
 }
 
-export default async function SeasonPage({ params }: Props) {
-  const { id, seasonNumber } = await params;
+async function SeasonDataLoader({ id, seasonNumber }: { id: string; seasonNumber: string }) {
   let jsonLd = null;
 
   try {
@@ -108,13 +110,7 @@ export default async function SeasonPage({ params }: Props) {
   } catch {}
 
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#1F1F1F] flex items-center justify-center">
-          <div className="h-12 w-12 border-4 border-zinc-700 border-t-brand-primary rounded-full animate-spin" />
-        </div>
-      }
-    >
+    <>
       {jsonLd && (
         <script
           type="application/ld+json"
@@ -122,6 +118,16 @@ export default async function SeasonPage({ params }: Props) {
         />
       )}
       <SeasonContent />
+    </>
+  );
+}
+
+export default async function SeasonPage({ params }: Props) {
+  const { id, seasonNumber } = await params;
+
+  return (
+    <Suspense fallback={<WatchSkeleton />}>
+      <SeasonDataLoader id={id} seasonNumber={seasonNumber} />
     </Suspense>
   );
 }

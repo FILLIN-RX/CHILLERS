@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { cacheTtlFor, isEmbedOrHtml, normalizeDirectUrl } from '../../../utils/stream-result';
 import { DEFAULT_EXPIRY_MARGIN_SECONDS, hasSignedLinkExpiry, isSignedLinkExpired } from '../../../utils/link-ttl';
-import { isDeadEmbedPage, normalizeEmbedInput } from '../providers/direct-scraper';
+import { findVideoInHtml, isDeadEmbedPage, isFakeOrPromoUrl, normalizeEmbedInput } from '../providers/direct-scraper';
 
 const WEAK_TTL = 10 * 60 * 1000;
 
@@ -60,4 +60,20 @@ test('marge d expiration alignée sur 120 s', () => {
   assert.equal(isSignedLinkExpired(url, 0), false);
   assert.equal(hasSignedLinkExpiry('https://uqload.is/embed-0palt3je2cdr.html'), false);
   assert.equal(isSignedLinkExpired('https://uqload.is/embed-0palt3je2cdr.html'), false);
+});
+
+test('fsvid leurre /troll/ ignoré au profit du vrai flux videojs', () => {
+  assert.equal(isFakeOrPromoUrl('https://s1.fsvid.lol/troll/master.m3u8'), true);
+  assert.equal(isFakeOrPromoUrl('https://cdn.example.com/promo/master.m3u8'), true);
+  assert.equal(isFakeOrPromoUrl('https://s1.fsvid.lol/hls2/01/00032/abc_n/master.m3u8'), false);
+
+  const decodedJs = `
+    var _fsvHls="https://s1.fsvid.lol/troll/master.m3u8";
+    var player=videojs('vjsplayer',{sources:[{src:"https://s1.fsvid.lol/hls2/01/00032/,abc_n,.urlset/master.m3u8?t=tok&s=1&e=86400",type:"application/x-mpegURL"}]});
+  `;
+  const found = findVideoInHtml(decodedJs, 'https://fsvid.lol/embed-abc.html');
+  assert.deepEqual(found, {
+    url: 'https://s1.fsvid.lol/hls2/01/00032/,abc_n,.urlset/master.m3u8?t=tok&s=1&e=86400',
+    type: 'hls',
+  });
 });

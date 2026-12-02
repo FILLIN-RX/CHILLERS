@@ -41,12 +41,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {};
 }
 
-export default async function WatchPage({ params, searchParams }: Props) {
-  const { id } = await params;
-  const sp = await searchParams;
-  const isTV = sp?.type === "tv" || sp?.type === "series" || sp?.type === "anime";
-  const seasonParam = parseInt((sp?.season as string) || "1", 10);
-
+async function WatchDataLoader({
+  id,
+  isTV,
+  seasonParam,
+}: {
+  id: string;
+  isTV: boolean;
+  seasonParam: number;
+}) {
   // Exécution ultra-rapide côté serveur (<100ms) : métadonnées et détails de saison uniquement
   const [item, seasonData] = await Promise.all([
     getCachedMediaDetails(id, isTV),
@@ -70,7 +73,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
     : null;
 
   return (
-    <Suspense fallback={<WatchSkeleton />}>
+    <>
       {jsonLd && (
         <script
           type="application/ld+json"
@@ -81,6 +84,19 @@ export default async function WatchPage({ params, searchParams }: Props) {
         initialItem={item}
         initialSeasonData={seasonData}
       />
+    </>
+  );
+}
+
+export default async function WatchPage({ params, searchParams }: Props) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const isTV = sp?.type === "tv" || sp?.type === "series" || sp?.type === "anime";
+  const seasonParam = parseInt((sp?.season as string) || "1", 10);
+
+  return (
+    <Suspense fallback={<WatchSkeleton />}>
+      <WatchDataLoader id={id} isTV={isTV} seasonParam={seasonParam} />
     </Suspense>
   );
 }

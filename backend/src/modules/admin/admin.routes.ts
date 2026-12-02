@@ -11,6 +11,7 @@ const router = Router();
 router.post('/auth/login', adminController.login);
 router.get('/auth/verify', adminMiddleware, adminController.verify);
 router.get('/dashboard', adminMiddleware, adminController.dashboard);
+router.get('/providers/health', adminMiddleware, adminController.providersHealth);
 router.get('/transactions', adminMiddleware, listAdminTransactions);
 router.get('/logs', adminMiddleware, adminController.logs);
 router.get('/dead-links', adminMiddleware, adminController.deadLinks);

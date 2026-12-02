@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import MovieCard from "@/components/MovieCard";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
@@ -59,48 +60,59 @@ function mapAfrolandFilm(film: AfrolandFilm): MovieOrShow {
 
 export default function CategoriesPage() {
   const router = useRouter();
-  const [items, setItems] = useState<MovieOrShow[] | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasError, setHasError] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    httpJson<ApiEnvelope<CatalogPage>>("/catalog/list", {
-      query: { provider: "afroland", type: "movie", matched: "all", page, limit: 24 },
-      timeoutMs: 15_000,
-    })
-      .then((response) => {
-        if (cancelled) return;
-        if (!response.success || !response.data) throw new Error("Catalogue AfroLand indisponible");
-        const nextItems = response.data.items.map(mapAfrolandFilm);
-        setTotalPages(response.data.totalPages || 1);
-        setItems((current) => page === 1 || !current
-          ? nextItems
-          : [...current, ...nextItems.filter((item) => !current.some((previous) => previous.id === item.id))]);
-        setIsLoadingMore(false);
-      })
-      .catch((error) => {
-        console.error("Erreur de chargement du catalogue Nollywood", error);
-        if (!cancelled) {
-          setHasError(true);
-          setItems((current) => current ?? []);
-          setIsLoadingMore(false);
-        }
+  const {
+    data,
+    isLoading,
+    isFetchingNextPage: isLoadingMore,
+    isError: hasError,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["catalog", "afroland", "movie"] as const,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam, signal }) => {
+      const response = await httpJson<ApiEnvelope<CatalogPage>>("/catalog/list", {
+        query: { provider: "afroland", type: "movie", matched: "all", page: pageParam, limit: 24 },
+        signal,
+        timeoutMs: 15_000,
       });
-    return () => { cancelled = true; };
-  }, [page]);
+      if (!response.success || !response.data) {
+        throw new Error("Catalogue AfroLand indisponible");
+      }
+      return {
+        items: response.data.items.map(mapAfrolandFilm),
+        totalPages: response.data.totalPages || 1,
+      };
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      const next = allPages.length + 1;
+      return next <= (lastPage.totalPages || 1) ? next : undefined;
+    },
+    staleTime: 5 * 60_000,
+  });
 
-  const isLoading = items === null;
-  const visibleItems = items ?? [];
-  const hasMore = page < totalPages;
+  const visibleItems = useMemo(() => {
+    if (!data?.pages) return [];
+    const seen = new Set<string>();
+    const merged: MovieOrShow[] = [];
+    for (const page of data.pages) {
+      for (const item of page.items) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      }
+    }
+    return merged;
+  }, [data]);
+
+  const hasMore = Boolean(hasNextPage);
   const loadMore = useCallback(() => {
     if (!isLoading && !isLoadingMore && hasMore) {
-      setIsLoadingMore(true);
-      setPage((current) => current + 1);
+      void fetchNextPage();
     }
-  }, [hasMore, isLoading, isLoadingMore]);
+  }, [hasMore, isLoading, isLoadingMore, fetchNextPage]);
   const { sentinelRef } = useInfiniteScroll({
     onLoadMore: loadMore,
     hasMore,

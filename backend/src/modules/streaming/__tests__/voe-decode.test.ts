@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { decodeEmbedUrl, decodeVoePayload, extractVoeSources } from '../providers/direct-scraper';
+import { decodeEmbedUrl, decodeVoePayload, extractVoeSources, findVideoInHtml } from '../providers/direct-scraper';
+import { resolveFfmpegBinary } from '../../../utils/ffmpeg';
 
 const SEPARATORS = ['@$', '^^', '~@', '%?', '*~', '!!', '#&'];
 
@@ -80,4 +81,20 @@ test('decodeEmbedUrl décode les entités HTML et les slashs échappés', () => 
     decodeEmbedUrl('https:\\/\\/vidzy.org\\/embed-abc.html'),
     'https://vidzy.org/embed-abc.html',
   );
+});
+
+test('findVideoInHtml privilégie MP4 quand preferMp4=true', () => {
+  const realHls = 'https://cloudwindow-route.com/engine/hls2-c/x/master.m3u8?t=abc';
+  const realMp4 = 'https://cloudwindow-route.com/engine/mp4/x.mp4?t=abc';
+  const blob = encodeVoePayload({ source: realHls, direct_access_url: realMp4 });
+  const html = `<script type="application/json">["${blob}"]</script>`;
+
+  assert.deepEqual(findVideoInHtml(html, 'https://voe.sx/e/abc', false), { url: realHls, type: 'hls' });
+  assert.deepEqual(findVideoInHtml(html, 'https://voe.sx/e/abc', true), { url: realMp4, type: 'mp4' });
+});
+
+test('resolveFfmpegBinary retourne un chemin non vide', () => {
+  const bin = resolveFfmpegBinary();
+  assert.equal(typeof bin, 'string');
+  assert.ok(bin.length > 0);
 });

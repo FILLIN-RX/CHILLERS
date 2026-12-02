@@ -4,15 +4,17 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import Link from "next/link";
 import Image from "next/image";
+import MovieCardSkeleton from "@/components/MovieCardSkeleton";
 import type { MovieOrShow } from "@/types/media";
 
 interface Top10RowProps {
   title: string;
   items: MovieOrShow[];
+  isLoading?: boolean;
   className?: string;
 }
 
-export default function Top10Row({ title, items, className = "" }: Top10RowProps) {
+export default function Top10Row({ title, items, isLoading = false, className = "" }: Top10RowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -44,7 +46,25 @@ export default function Top10Row({ title, items, className = "" }: Top10RowProps
     scrollRef.current?.scrollBy({ left: amount, behavior: "smooth" });
   };
 
-  if (top10Items.length === 0) return null;
+  if (top10Items.length === 0 && !isLoading) return null;
+
+  if (top10Items.length === 0 && isLoading) {
+    return (
+      <section className={`relative w-full ${className}`} aria-busy="true">
+        <div className="flex items-center justify-between pr-1 mb-1">
+          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
+            <span className="h-3 w-1 bg-brand-primary rounded-full" />
+            {title}
+          </h2>
+        </div>
+        <div className="flex gap-4 sm:gap-6 px-1 overflow-hidden pt-3 pb-6">
+          {[1, 2, 3, 4, 5].map((num) => (
+            <MovieCardSkeleton key={num} variant="top10" rank={num} />
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

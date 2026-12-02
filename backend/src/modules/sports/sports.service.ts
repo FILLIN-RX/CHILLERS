@@ -15,6 +15,7 @@ import {
   type LiveBallMatch,
 } from '../liveball/liveball.service';
 import { createHash } from 'node:crypto';
+import { LRUCache } from 'lru-cache';
 import { getKoraMatches, resolveKoraStream } from './kora.service';
 import { getKooorahMatches, getYallaproMatches, resolveKooorahStream, resolveYallaproStream } from './yasirtv.service';
 import { getStreamizMatches, resolveStreamizStream } from './livetv.service';
@@ -55,23 +56,30 @@ async function resolveLiveBallStreamWrapper(id: string, force = false): Promise<
   try {
     const stream = await resolveLiveBallStream(id, force);
     if (!stream?.url) return null;
+    const servers: SportsServer[] = stream.servers?.length
+      ? stream.servers.map((s, idx) => ({
+          name: idx === 0 ? 'Serveur 1 HD' : `Serveur ${idx + 1} HD`,
+          url: s.url,
+          type: s.type || 'hls',
+        }))
+      : [
+          {
+            name: 'Serveur 1 HD',
+            url: stream.url,
+            type: stream.type || 'hls',
+          },
+        ];
     return {
-      url: stream.url,
-      type: stream.type || 'hls',
-      servers: [
-        {
-          name: 'Serveur 1 HD',
-          url: stream.url,
-          type: stream.type || 'hls',
-        },
-      ],
+      url: servers[0].url,
+      type: servers[0].type || stream.type || 'hls',
+      servers,
     };
   } catch {
     return null;
   }
 }
 
-const PROVIDERS: Record<
+export const PROVIDERS: Record<
   SportsSourceId,
   { list: () => Promise<SportsMatch[]>; resolve: (sourceId: string, force?: boolean) => Promise<ResolvedSportsStream | null> }
 > = {
@@ -86,16 +94,21 @@ export function isSportsSource(value: string): value is SportsSourceId {
   return (SPORTS_SOURCES as string[]).includes(value);
 }
 
-const MATCHES_CACHE = new Map<string, { ts: number; data: SportsMatch[] }>();
-/** Dernière liste saine (≤5 min) : servie quand TOUS les providers tombent en même temps (micro-coupure réseau/API), sinon la vitrine se viderait. */
-const MATCHES_LAST_GOOD = new Map<string, { ts: number; data: SportsMatch[] }>();
-const LAST_GOOD_TTL_MS = 5 * 60_000;
-
 /** Variable d'env numérique > 0, sinon la valeur par défaut. */
 const numEnv = (name: string, fallback: number): number => {
   const parsed = Number(process.env[name]);
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 };
+
+const MATCHES_CACHE = new Map<string, { ts: number; data: SportsMatch[]; ttl: number }>();
+const MATCHES_OK_TTL_MS = 30_000;
+const MATCHES_EMPTY_TTL_MS = 5_000;
+/** Dernière liste saine (≤5 min) par source ou globale : évite de vider les jumeaux sur micro-coupure. */
+const MATCHES_LAST_GOOD = new Map<string, { ts: number; data: SportsMatch[] }>();
+const LAST_GOOD_TTL_MS = 5 * 60_000;
+const LIST_PROVIDER_TIMEOUT_MS = numEnv('SPORTS_LIST_TIMEOUT_MS', 5_000);
+const sourceListInFlight = new Map<SportsSourceId, Promise<SportsMatch[]>>();
+const matchesInFlight = new Map<string, Promise<SportsMatch[]>>();
 
 /**
  * Un lien partagé (`/live/sp/1603075`) code l'identifiant d'UN provider. Quand
@@ -218,27 +231,83 @@ export async function getLiveScoreSnapshot(): Promise<{ scores: LiveScoreSnapsho
  * qu'une fois — la source représentante est la meilleure (kora en dernier) —
  * et porte un `slug` neutle pour le routing.
  */
+async function listFromSource(src: SportsSourceId): Promise<SportsMatch[]> {
+  const cached = MATCHES_CACHE.get(src);
+  if (cached && Date.now() - cached.ts < cached.ttl) {
+    return cached.data;
+  }
+  const pending = sourceListInFlight.get(src);
+  if (pending) return pending;
+
+  let promise: Promise<SportsMatch[]>;
+  promise = (async () => {
+    try {
+      const raw = await withBudget(PROVIDERS[src].list(), LIST_PROVIDER_TIMEOUT_MS);
+      if (raw === null) {
+        console.warn(`[sports] source ${src} timeout (${LIST_PROVIDER_TIMEOUT_MS} ms)`);
+        const lastGood = MATCHES_LAST_GOOD.get(src);
+        if (lastGood && Date.now() - lastGood.ts < LAST_GOOD_TTL_MS) {
+          MATCHES_CACHE.set(src, { ts: Date.now(), data: lastGood.data, ttl: MATCHES_EMPTY_TTL_MS });
+          return lastGood.data;
+        }
+        MATCHES_CACHE.set(src, { ts: Date.now(), data: [], ttl: MATCHES_EMPTY_TTL_MS });
+        return [];
+      }
+
+      const valid = raw.filter((m) => m?.id && m?.sourceId && m.away?.trim());
+      if (valid.length > 0) {
+        MATCHES_LAST_GOOD.set(src, { ts: Date.now(), data: valid });
+        MATCHES_CACHE.set(src, { ts: Date.now(), data: valid, ttl: MATCHES_OK_TTL_MS });
+        return valid;
+      }
+
+      const lastGood = MATCHES_LAST_GOOD.get(src);
+      if (lastGood && Date.now() - lastGood.ts < LAST_GOOD_TTL_MS) {
+        MATCHES_CACHE.set(src, { ts: Date.now(), data: lastGood.data, ttl: MATCHES_EMPTY_TTL_MS });
+        return lastGood.data;
+      }
+      MATCHES_CACHE.set(src, { ts: Date.now(), data: [], ttl: MATCHES_EMPTY_TTL_MS });
+      return [];
+    } catch (err: any) {
+      console.warn(`[sports] source ${src} indisponible:`, err?.message);
+      const lastGood = MATCHES_LAST_GOOD.get(src);
+      if (lastGood && Date.now() - lastGood.ts < LAST_GOOD_TTL_MS) {
+        return lastGood.data;
+      }
+      return [];
+    }
+  })().finally(() => {
+    if (sourceListInFlight.get(src) === promise) sourceListInFlight.delete(src);
+  });
+
+  sourceListInFlight.set(src, promise);
+  return promise;
+}
+
 export async function getSportsMatches(source?: string): Promise<SportsMatch[]> {
   const cacheKey = source || 'all';
   const cached = MATCHES_CACHE.get(cacheKey);
-  if (cached && Date.now() - cached.ts < 30_000) {
+  if (cached && Date.now() - cached.ts < cached.ttl) {
     return cached.data;
   }
+  if (source && isSportsSource(source)) {
+    return listFromSource(source);
+  }
 
-  const wanted: SportsSourceId[] = source && isSportsSource(source) ? [source] : SPORTS_SOURCES;
+  const pending = matchesInFlight.get(cacheKey);
+  if (pending) return pending;
 
-  const results = await Promise.allSettled(wanted.map((s) => PROVIDERS[s].list()));
-  const matches: SportsMatch[] = [];
+  let promise: Promise<SportsMatch[]>;
+  promise = (async () => {
+    const wanted: SportsSourceId[] = SPORTS_SOURCES;
+    const results = await Promise.allSettled(wanted.map((s) => listFromSource(s)));
+    const matches: SportsMatch[] = [];
 
-  results.forEach((result, i) => {
-    if (result.status === 'fulfilled') {
-      // Une rencontre a deux adversaires : les sources comme yallapro publient
-      // des canaux (libellé seul, sans `away`) qui ne sont pas des matchs.
-      matches.push(...result.value.filter((m) => m?.id && m?.sourceId && m.away?.trim()));
-    } else {
-      console.warn(`[sports] source ${wanted[i]} indisponible:`, result.reason?.message);
-    }
-  });
+    results.forEach((result) => {
+      if (result.status === 'fulfilled') {
+        matches.push(...result.value);
+      }
+    });
 
   // Regroupement par rencontre : les entrées datées sont parcourues en ordre
   // de coupure d'envoi (fenêtre de 2 × la tolérance isSameFixture), les
@@ -306,19 +375,28 @@ export async function getSportsMatches(source?: string): Promise<SportsMatch[]> 
 
   if (sorted.length > 0) {
     MATCHES_LAST_GOOD.set(cacheKey, { ts: Date.now(), data: sorted });
+    MATCHES_CACHE.set(cacheKey, { ts: Date.now(), data: sorted, ttl: MATCHES_OK_TTL_MS });
   } else if (matches.length === 0) {
     // Toutes les sources ont rendu vide (panne/timeout) : on ressert la dernière
     // liste saine, bornée à 5 min, plutôt que de vider la vitrine de l'écran.
     const lastGood = MATCHES_LAST_GOOD.get(cacheKey);
     if (lastGood && Date.now() - lastGood.ts < LAST_GOOD_TTL_MS) {
       console.warn('[sports] providers indisponibles : repli sur la dernière liste connue', cacheKey);
-      MATCHES_CACHE.set(cacheKey, { ts: Date.now(), data: lastGood.data });
+      MATCHES_CACHE.set(cacheKey, { ts: Date.now(), data: lastGood.data, ttl: MATCHES_EMPTY_TTL_MS });
       return lastGood.data;
     }
+    MATCHES_CACHE.set(cacheKey, { ts: Date.now(), data: sorted, ttl: MATCHES_EMPTY_TTL_MS });
+  } else {
+    MATCHES_CACHE.set(cacheKey, { ts: Date.now(), data: sorted, ttl: MATCHES_OK_TTL_MS });
   }
 
-  MATCHES_CACHE.set(cacheKey, { ts: Date.now(), data: sorted });
   return sorted;
+  })().finally(() => {
+    if (matchesInFlight.get(cacheKey) === promise) matchesInFlight.delete(cacheKey);
+  });
+
+  matchesInFlight.set(cacheKey, promise);
+  return promise;
 }
 
 /** Résout le flux d'un match pour la source demandée. */
@@ -350,7 +428,10 @@ export async function findSportsMatch(matchId: string): Promise<SportsMatch | nu
     for (const src of SPORTS_SOURCES) {
       const srcMatches = await getSportsMatches(src).catch(() => []);
       const match = srcMatches.find((m) => m.sourceId === matchId || m.id === `${src}:${matchId}` || m.slug === matchId);
-      if (match) return match;
+      if (match) {
+        rememberMatchAliases([match]);
+        return match;
+      }
     }
 
     // Provider d'origine disparu de sa liste : retrouver l'affiche mémorisée
@@ -369,7 +450,10 @@ export async function findSportsMatch(matchId: string): Promise<SportsMatch | nu
   const wanted = matchId.slice(separator + 1);
   const matches = await getSportsMatches(source);
   const found = matches.find((m) => m.sourceId === wanted || m.id === matchId);
-  if (found) return found;
+  if (found) {
+    rememberMatchAliases([found]);
+    return found;
+  }
 
   const current = await getSportsMatches();
   for (const remembered of recallMatches(matchId)) {
@@ -424,7 +508,12 @@ const TV_SERVER_SCORE = 0.55;
 const LAB_SERVER_SCORE = 0.95;
 const FLUX_OK_TTL = 3 * 60_000;
 const FLUX_KO_TTL = 30_000;
-const FLUX_CACHE = new Map<string, { ts: number; data: SportsFlux | null; complete: boolean }>();
+const FLUX_PARTIAL_KO_TTL = 10_000;
+const FLUX_CACHE = new LRUCache<string, { ts: number; data: SportsFlux | null; complete: boolean }>({
+  max: 300,
+});
+const NORMAL_WAVE_CONCURRENCY = Math.max(1, numEnv('SPORTS_WAVE_CONCURRENCY', 2));
+const COLLECT_WAVE_CONCURRENCY = Math.max(1, numEnv('SPORTS_COLLECT_CONCURRENCY', 3));
 
 export interface ResolveSportsOptions {
   /**
@@ -474,7 +563,17 @@ function limitServersPerProvider(servers: SportsServer[]): SportsServer[] {
 
 function withBudget<T>(promise: Promise<T>, budgetMs: number): Promise<T | null> {
   if (budgetMs <= 0) return Promise.resolve(null);
-  return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), budgetMs))]);
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), budgetMs);
+    timer.unref?.();
+  });
+  return Promise.race([
+    promise.catch(() => null),
+    timeout,
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
 }
 
 /**
@@ -523,6 +622,49 @@ async function chainCandidates(target: SportsMatch): Promise<SportsMatch[]> {
  * tous les jumeaux du match sont agrégés dans `stream.servers`, chacun tagué de
  * sa source d'origine (nom + relay HLS à reconstruire côté client).
  */
+async function probeCandidate(
+  candidate: SportsMatch,
+  force: boolean,
+  collectAll: boolean,
+  liveAttempt: boolean,
+  budgetMs: number,
+): Promise<{ candidate: SportsMatch; tagged: SportsServer[]; status: string }> {
+  const attempt = (async () => {
+    const resolved = await PROVIDERS[candidate.source].resolve(candidate.sourceId, force);
+    if (!resolved?.url) {
+      if (liveAttempt) recordProviderOutcome(candidate.source, 'fail');
+      return { candidate, tagged: [] as SportsServer[], status: `${candidate.source}=aucun flux` };
+    }
+
+    const playable = await (collectAll
+      ? pickPlayableServers(resolved)
+      : pickPlayableServer(resolved).then((s) => (s ? [s] : []))
+    ).catch(() => []);
+
+    if (!playable || playable.length === 0) {
+      if (liveAttempt) recordProviderOutcome(candidate.source, 'fail');
+      return { candidate, tagged: [] as SportsServer[], status: `${candidate.source}=flux non jouable` };
+    }
+
+    const providerScore = getProviderScore(candidate.source);
+    const tagged: SportsServer[] = playable.map((s) => ({
+      ...s,
+      source: candidate.source,
+      sourceId: candidate.sourceId,
+      score: candidateServerScore(providerScore, s),
+    }));
+    recordProviderOutcome(candidate.source, playable[0].type === 'hls' ? 'hls' : 'iframe');
+    return { candidate, tagged, status: `${candidate.source}=ok(${tagged.length})` };
+  })();
+
+  const outcome = await withBudget(attempt, budgetMs);
+  if (!outcome) {
+    if (liveAttempt) recordProviderOutcome(candidate.source, 'fail');
+    return { candidate, tagged: [], status: `${candidate.source}=timeout` };
+  }
+  return outcome;
+}
+
 async function resolveSportsFluxUncached(
   target: SportsMatch,
   force = false,
@@ -530,7 +672,8 @@ async function resolveSportsFluxUncached(
 ): Promise<SportsFlux | null> {
   const collectAll = opts.collectAll === true;
   const cached = FLUX_CACHE.get(target.id);
-  const fresh = cached !== undefined && Date.now() - cached.ts < (cached.data ? FLUX_OK_TTL : FLUX_KO_TTL);
+  const koTtl = target.status === 'live' ? FLUX_PARTIAL_KO_TTL : FLUX_KO_TTL;
+  const fresh = cached !== undefined && Date.now() - cached.ts < (cached.data ? FLUX_OK_TTL : koTtl);
   if (!force && fresh) {
     // Le mode agrégé a besoin du résultat exhaustif : un cache partiel (servi en
     // mode normal) ne suffit pas et relance la chaîne.
@@ -539,7 +682,7 @@ async function resolveSportsFluxUncached(
 
   // D'abord la découverte des jumeaux, puis le budget : la découverte (listes
   // de providers, plusieurs secondes à froid) ne doit pas réduire le temps de
-  // résolution des candidats — seuls comptent les 18/30 s passés en chaîne.
+  // résolution des candidats — seuls comptent les 26/40 s passés en chaîne.
   const candidates = await chainCandidates(target);
   const deadline = Date.now() + (collectAll ? MULTI_CHAIN_DEADLINE_MS : CHAIN_DEADLINE_MS);
   // Un échec ne prouve quelque chose que sur un match commencé : avant le coup
@@ -576,64 +719,41 @@ async function resolveSportsFluxUncached(
     }
   }
 
-  // Mode normal : un lab jouable suffit. En agrégation, la chaîne continue
-  // pour compléter avec les providers.
+  // Mode normal : vagues parallèles de 2 candidats avec budget combiné (resolve + probe).
+  // Mode agrégation : vagues parallèles de 3 candidats pour épuiser la chaîne vite.
   const chain = !primary || collectAll ? candidates : [];
+  const waveSize = collectAll ? COLLECT_WAVE_CONCURRENCY : NORMAL_WAVE_CONCURRENCY;
 
-  for (const candidate of chain) {
+  for (let i = 0; i < chain.length; i += waveSize) {
     const budget = Math.min(ATTEMPT_BUDGET_MS, deadline - Date.now());
     if (budget <= 0) {
-      attempts.push(`${candidate.source}=budget épuisé`);
+      attempts.push('budget épuisé');
       exhausted = false;
       break;
     }
 
-    const resolved = await withBudget(PROVIDERS[candidate.source].resolve(candidate.sourceId, force), budget);
-    if (!resolved?.url) {
-      attempts.push(`${candidate.source}=aucun flux`);
-      if (liveAttempt) recordProviderOutcome(candidate.source, 'fail');
-      continue;
-    }
-
-    const probeBudget = Math.min(ATTEMPT_BUDGET_MS, deadline - Date.now());
-    const playable = await withBudget(
-      (collectAll
-        ? pickPlayableServers(resolved)
-        : pickPlayableServer(resolved).then((s) => (s ? [s] : []))
-      ).catch(() => []),
-      probeBudget,
+    const wave = chain.slice(i, i + waveSize);
+    const results = await Promise.all(
+      wave.map((candidate) => probeCandidate(candidate, force, collectAll, liveAttempt, budget)),
     );
-    if (!playable || playable.length === 0) {
-      attempts.push(`${candidate.source}=flux non jouable`);
-      if (liveAttempt) recordProviderOutcome(candidate.source, 'fail');
-      continue;
+
+    for (const res of results) {
+      attempts.push(res.status);
+      if (res.tagged.length === 0) continue;
+      servers.push(...res.tagged);
+      if (!primary) {
+        primary = {
+          stream: { url: res.tagged[0].url, type: res.tagged[0].type ?? 'hls', servers: res.tagged },
+          source: res.candidate.source,
+          sourceId: res.candidate.sourceId,
+        };
+        console.log(
+          `[sports] flux servi par "${res.candidate.source}" (${attempts.length} essai(s)) pour ${target.id} (${res.tagged[0].type})`
+        );
+      }
     }
 
-    // Score du provider observé + bonus HLS : ce que le client affichera comme
-    // probabilité de réussite, et la clé de tri du sélecteur de sources.
-    const providerScore = getProviderScore(candidate.source);
-    const tagged: SportsServer[] = playable.map((s) => ({
-      ...s,
-      source: candidate.source,
-      sourceId: candidate.sourceId,
-      score: candidateServerScore(providerScore, s),
-    }));
-    servers.push(...tagged);
-    recordProviderOutcome(candidate.source, playable[0].type === 'hls' ? 'hls' : 'iframe');
-
-    if (!primary) {
-      primary = {
-        stream: { url: tagged[0].url, type: tagged[0].type ?? 'iframe', servers: tagged },
-        source: candidate.source,
-        sourceId: candidate.sourceId,
-      };
-      console.log(
-        `[sports] flux servi par "${candidate.source}" après ${attempts.length + 1} tentative(s) pour ${target.id} (${tagged[0].type})`
-      );
-    }
-
-    if (!collectAll) {
-      // Mode normal : le premier qui joue suffit, on laisse la suite pour plus tard.
+    if (primary && !collectAll) {
       break;
     }
   }
@@ -669,11 +789,20 @@ async function resolveSportsFluxUncached(
   }
 
   const finalServers = boundedServers.length > 0 ? boundedServers : providerServers;
+  const topServer = finalServers[0];
+  const topNonExternal = topServer && !topServer.external && topServer.source && topServer.sourceId ? topServer : undefined;
 
   const flux: SportsFlux = {
-    stream: { ...primary.stream, servers: finalServers },
-    source: primary.source,
-    sourceId: primary.sourceId,
+    stream: topServer
+      ? {
+          ...primary.stream,
+          url: topServer.url,
+          type: topServer.type ?? primary.stream.type,
+          servers: finalServers,
+        }
+      : { ...primary.stream, servers: finalServers },
+    source: topNonExternal?.source ?? primary.source,
+    sourceId: topNonExternal?.sourceId ?? primary.sourceId,
   };
 
   if (collectAll) {
@@ -702,7 +831,7 @@ export async function resolveSportsFlux(
   force = false,
   opts: ResolveSportsOptions = {},
 ): Promise<SportsFlux | null> {
-  const key = `${target.id}:${opts.collectAll ? 'all' : 'one'}`;
+  const key = `${target.id}:${opts.collectAll ? 'all' : 'one'}:${force ? 'force' : 'norm'}`;
   const pending = fluxInFlight.get(key);
   if (pending) return pending;
 
@@ -783,4 +912,18 @@ export function warmupMatchChannels(match: SportsMatch): Promise<void> | null {
     .then(() => undefined)
     .catch((err) => console.warn(`[sports] agrégation en arrière-plan échouée pour ${match.id}:`, err))
     .finally(() => collectInFlight.delete(match.id));
+}
+
+/** Réinitialise les caches et verrous en vol (réservé aux tests unitaires). */
+export function __resetSportsTestState(): void {
+  MATCHES_CACHE.clear();
+  MATCHES_LAST_GOOD.clear();
+  MATCH_ALIASES.clear();
+  FLUX_CACHE.clear();
+  sourceListInFlight.clear();
+  matchesInFlight.clear();
+  fluxInFlight.clear();
+  collectInFlight.clear();
+  lastCollectAt.clear();
+  LIVE_SCORE_CACHE = null;
 }

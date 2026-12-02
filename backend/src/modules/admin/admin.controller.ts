@@ -17,6 +17,8 @@ import { runner, stopTask, getRunningTasks, runTaskById, runTaskByLabel, listOsP
 import { UqloadClient } from '../uqload/uqload.client';
 import { uploadMoviesBatch, uploadSeriesBatch, uploadSingleMovie, uploadSingleEpisode, stopUpload, isUploadRunning } from '../uqload/utils/uqload.uploader';
 import { autoLink } from '../scraping/maintenance/auto-link';
+import { listVodProviderScores } from '../streaming/vod-provider-score';
+import { listProviderScores, refreshProviderStats } from '../sports/provider-score';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'chiller-admin-secret-change-me';
 const SCRAPER_API_URL = process.env.SCRAPER_API_URL || 'http://localhost:4001';
@@ -88,6 +90,27 @@ export async function dashboard(_req: AuthRequest, res: Response) {
             adminService.getHealth(),
         ]);
         res.json({ success: true, data: { ...stats, recent, health }, message: null });
+    } catch (e: any) {
+        res.status(500).json({ success: false, data: null, message: e.message });
+    }
+}
+
+export async function providersHealth(_req: AuthRequest, res: Response) {
+    try {
+        await refreshProviderStats();
+        const [vod, sports] = await Promise.all([
+            listVodProviderScores(),
+            Promise.resolve(listProviderScores()),
+        ]);
+        res.json({
+            success: true,
+            data: {
+                vodProviders: vod.providers,
+                hosts: vod.hosts,
+                sportsProviders: sports,
+            },
+            message: null,
+        });
     } catch (e: any) {
         res.status(500).json({ success: false, data: null, message: e.message });
     }

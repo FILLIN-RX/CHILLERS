@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense } fr
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
   discoverMediaPage,
   type DiscoverSort,
@@ -15,7 +16,7 @@ import {
 } from "@/services/media";
 import { useMediaDetails } from "@/hooks/useMediaDetails";
 import { httpJson } from "@/services/http";
-import type { Genre, MovieOrShow } from "@/types/media";
+import type { MovieOrShow } from "@/types/media";
 import GenreFilterBar from "@/components/GenreFilterBar";
 import NotificationModal from "@/components/NotificationModal";
 import AuthModal from "@/components/AuthModal";
@@ -24,6 +25,8 @@ import UpgradeModal from "@/components/UpgradeModal";
 import MovieCard from "@/components/MovieCard";
 import ReleaseReminderButton from "@/components/ReleaseReminderButton";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
+import MediaDetailSkeleton from "@/components/MediaDetailSkeleton";
+import MediaListingSkeleton from "@/components/MediaListingSkeleton";
 import HilltopAd, { getHilltopZoneForSlot } from "@/components/HilltopAd";
 import AddToPlaylistModal from "@/components/AddToPlaylistModal";
 import Button from "@/components/Button";
@@ -284,102 +287,19 @@ function MediaDetailPage({ initialItem, initialSimilar }: MediaPageProps) {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col bg-[#1F1F1F] text-white pb-20">
-        {/* Bouton retour */}
-        <div className="fixed top-4 left-4 z-50">
-          <button
-            onClick={() => { window.scrollTo(0, 0); router.back(); }}
-            aria-label={_("media.back") || "Retour"}
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 backdrop-blur-xl border border-white/15 text-white transition-all shadow-xl hover:scale-105 active:scale-95 cursor-pointer"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* 1. HERO SKELETON */}
-        <div className="relative w-full min-h-[60vh] sm:h-[70vh] lg:h-[78vh] max-h-[750px] overflow-hidden bg-zinc-900 animate-pulse">
-          <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/60 to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 px-4 sm:px-8 md:px-12 lg:px-16 pb-8 sm:pb-12 flex flex-col md:flex-row md:items-end gap-6 sm:gap-8">
-            {/* Poster vertical */}
-            <div className="relative w-[180px] sm:w-[210px] lg:w-[240px] aspect-[2/3] rounded-2xl bg-zinc-800 border border-white/10 shrink-0" />
-
-            {/* Détails texte */}
-            <div className="flex-1 space-y-4">
-              <div className="flex gap-2">
-                <div className="h-6 w-24 rounded-full bg-zinc-800" />
-                <div className="h-6 w-16 rounded-full bg-zinc-800" />
-                <div className="h-6 w-12 rounded-full bg-zinc-800" />
-              </div>
-              <div className="h-10 sm:h-12 w-3/4 rounded-xl bg-zinc-800" />
-              <div className="h-4 w-1/3 rounded-lg bg-zinc-800" />
-              <div className="flex gap-3 pt-2">
-                <div className="h-11 w-36 rounded-full bg-zinc-800" />
-                <div className="h-11 w-32 rounded-full bg-zinc-800" />
-                <div className="h-11 w-11 rounded-full bg-zinc-800" />
-              </div>
-            </div>
+      <MediaDetailSkeleton
+        backButton={
+          <div className="fixed top-4 left-4 z-50">
+            <button
+              onClick={() => { window.scrollTo(0, 0); router.back(); }}
+              aria-label={_("media.back") || "Retour"}
+              className="flex items-center justify-center w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 backdrop-blur-xl border border-white/15 text-white transition-all shadow-xl hover:scale-105 active:scale-95 cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
           </div>
-        </div>
-
-        {/* 2. POST-HERO SKELETON (2 Colonnes) */}
-        <div className="w-full px-4 sm:px-8 md:px-12 lg:px-16 py-8 sm:py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Colonne Gauche : Synopsis + Casting */}
-            <div className="lg:col-span-2 space-y-8">
-              {/* Carte Synopsis */}
-              <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 space-y-4 animate-pulse">
-                <div className="h-6 w-32 bg-zinc-800 rounded-lg" />
-                <div className="space-y-2">
-                  <div className="h-4 bg-zinc-800 rounded w-full" />
-                  <div className="h-4 bg-zinc-800 rounded w-5/6" />
-                  <div className="h-4 bg-zinc-800 rounded w-4/6" />
-                </div>
-              </div>
-
-              {/* Carte Casting */}
-              <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 space-y-4 animate-pulse">
-                <div className="h-6 w-44 bg-zinc-800 rounded-lg" />
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-zinc-800 shrink-0" />
-                      <div className="space-y-1.5 flex-1">
-                        <div className="h-3.5 bg-zinc-800 rounded w-3/4" />
-                        <div className="h-2.5 bg-zinc-800 rounded w-1/2" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Colonne Droite : Specs Techniques */}
-            <div className="lg:col-span-1">
-              <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 space-y-5 animate-pulse">
-                <div className="h-6 w-40 bg-zinc-800 rounded-lg" />
-                <div className="space-y-3">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="flex justify-between py-2 border-b border-zinc-800/50">
-                      <div className="h-4 w-20 bg-zinc-800 rounded" />
-                      <div className="h-4 w-28 bg-zinc-800 rounded" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 3. SIMILAR MOVIES GRID SKELETON */}
-          <div className="mt-14 space-y-6 animate-pulse">
-            <div className="h-7 w-48 bg-zinc-800 rounded-lg" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-              {Array.from({ length: 7 }).map((_, i) => (
-                <div key={i} className="aspect-[2/3] rounded-2xl bg-zinc-800 border border-zinc-800/80" />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
@@ -971,93 +891,66 @@ function MediaListingPage() {
   const searchParams = useSearchParams();
   const { translate: _ } = useLanguage();
 
-  // Grille infinie : items === null ⇒ chargement initial en cours
-  const [items, setItems] = useState<MovieOrShow[] | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-
-  // Genre et tri pilotés par l'URL (source de vérité, pas d'effet de synchro)
+  // Genre et tri pilotés par l'URL (source de vérité)
   const activeGenreId = useMemo(() => searchParams?.get("genre") || null, [searchParams]);
   const sort = useMemo<DiscoverSort>(() => {
     const param = searchParams?.get("sort") as DiscoverSort | null;
     return param && SORT_IDS.includes(param) ? param : "trending";
   }, [searchParams]);
 
-  // Genres mis en cache par famille (movie / tv) — loading dérivé, sans setState dans l'effet
-  const [genresByFamily, setGenresByFamily] = useState<Record<string, Genre[] | undefined>>({});
+  // Genres mis en cache via TanStack Query (persiste entre navigations et rechargements)
   const genreFamily = type === "movies" ? "movies" : "tv";
-  const genres = genresByFamily[genreFamily];
-  const genresLoading = genres === undefined;
+  const { data: genres, isLoading: genresLoading } = useQuery({
+    queryKey: ["genres", genreFamily] as const,
+    queryFn: ({ signal }) => (genreFamily === "movies" ? getMovieGenres(signal) : getTVGenres(signal)),
+    staleTime: 30 * 60_000,
+  });
 
-  useEffect(() => {
-    if (genresByFamily[genreFamily]) return;
-    let cancelled = false;
-    const fetcher = genreFamily === "movies" ? getMovieGenres : getTVGenres;
-    fetcher()
-      .then((g) => {
-        if (!cancelled) setGenresByFamily((prev) => ({ ...prev, [genreFamily]: g }));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [genreFamily, genresByFamily]);
+  // Catalogue en scroll infini caché par (type, genre, tri)
+  const {
+    data: listingData,
+    isLoading,
+    isFetchingNextPage: isLoadingMore,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["media-listing", type, activeGenreId ?? "", sort] as const,
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      discoverMediaPage(
+        type as "movies" | "series" | "anime",
+        { genreId: activeGenreId, sort, page: pageParam },
+        signal,
+      ),
+    getNextPageParam: (lastPage, allPages) => {
+      const next = allPages.length + 1;
+      return next <= (lastPage.totalPages || 1) ? next : undefined;
+    },
+    staleTime: 5 * 60_000,
+  });
 
-  // Ajustement pendant le rendu (pattern React officiel) : la nouvelle requête
-  // (type / genre / tri) remet la page 1 et vide la grille affichée.
-  const queryKey = `${type}|${activeGenreId}|${sort}`;
-  const [prevQueryKey, setPrevQueryKey] = useState(queryKey);
-  if (prevQueryKey !== queryKey) {
-    setPrevQueryKey(queryKey);
-    setPage(1);
-    setItems(null);
-    setIsLoadingMore(false);
-  }
-
-  // Catalogue : une seule grille infinie (découverte TMDB, tendance par défaut).
-  // Seuls des setState asynchrones (callbacks) sont appelés ici.
-  useEffect(() => {
-    let cancelled = false;
-    discoverMediaPage(type as "movies" | "series" | "anime", {
-      genreId: activeGenreId,
-      sort,
-      page,
-    })
-      .then((res) => {
-        if (cancelled) return;
-        setTotalPages(res.totalPages);
-        setItems((prev) =>
-          page === 1 || !prev ? res.results : [
-            ...prev,
-            ...res.results.filter((i) => !prev.some((p) => p.id === i.id)),
-          ],
-        );
-        setIsLoadingMore(false);
-      })
-      .catch((err) => {
-        console.error("Error loading catalog:", err);
-        if (!cancelled) {
-          setItems((prev) => prev ?? []);
-          setIsLoadingMore(false);
+  const visibleItems = useMemo(() => {
+    if (!listingData?.pages) return [];
+    const seen = new Set<string>();
+    const merged: MovieOrShow[] = [];
+    for (const p of listingData.pages) {
+      for (const item of p.results) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
         }
-      });
+      }
+    }
+    return merged;
+  }, [listingData]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [type, activeGenreId, sort, page]);
-
-  const isLoading = items === null;
-  const visibleItems = items ?? [];
-  const hasMore = page < totalPages;
+  const hasMore = Boolean(hasNextPage);
 
   const loadMore = useCallback(() => {
     if (!isLoading && !isLoadingMore && hasMore) {
-      setIsLoadingMore(true);
-      setPage((prev) => prev + 1);
+      void fetchNextPage();
     }
-  }, [isLoading, isLoadingMore, hasMore]);
+  }, [isLoading, isLoadingMore, hasMore, fetchNextPage]);
 
   const { sentinelRef } = useInfiniteScroll({
     onLoadMore: loadMore,
@@ -1214,11 +1107,11 @@ function MediaListingPage() {
 
 
 function MediaListingPageFallback() {
-  return <div className="min-h-screen bg-brand-dark" />;
+  return <MediaListingSkeleton />;
 }
 
 function MediaDetailPageFallback() {
-  return <div className="min-h-screen bg-brand-dark" />;
+  return <MediaDetailSkeleton />;
 }
 
 export default function MediaPage({ initialItem, initialSimilar }: MediaPageProps) {

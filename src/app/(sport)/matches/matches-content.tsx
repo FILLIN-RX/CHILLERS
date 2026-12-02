@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { LeagueView } from "./components/league-view";
 import { MatchCard } from "./components/match-card";
 import { useSearchParams } from "next/navigation";
@@ -77,36 +78,28 @@ export default function MatchesContent() {
   const [selectedLeague, setSelectedLeague] = useState<string>(searchParams?.get("league") || "all");
   const [searchQuery, setSearchQuery] = useState("");
   const [liveOnly, setLiveOnly] = useState(false);
-  const [matches, setMatches] = useState<SportMatch[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  // Sidebar : alimentée par le service (source unique des compétitions retenues),
-  // repli sur la liste statique tant que le service n'a pas répondu.
-  const [leagues, setLeagues] = useState<LeagueEntry[]>(FALLBACK_LEAGUES);
 
-  useEffect(() => {
-    let cancelled = false;
-    getLeagues()
-      .then((list) => {
-        const football = list.filter((l) => (l.sport ?? "football") === "football");
-        if (cancelled || football.length === 0) return;
-        setLeagues([
-          FALLBACK_LEAGUES[0],
-          ...football.map((l) => ({
-            id: l.id,
-            name: l.name,
-            country: l.country || "Compétition",
-            logo: l.logo || null,
-          })),
-        ]);
-      })
-      .catch(() => {
-        /* le repli statique suffit */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Compétitions mises en cache (persiste entre navigations) avec repli statique immédiat.
+  const { data: fetchedLeagues } = useQuery({
+    queryKey: ["matches", "leagues"] as const,
+    queryFn: getLeagues,
+    staleTime: 30 * 60_000,
+  });
+
+  const leagues = useMemo<LeagueEntry[]>(() => {
+    const football = (fetchedLeagues ?? []).filter((l) => (l.sport ?? "football") === "football");
+    if (football.length === 0) return FALLBACK_LEAGUES;
+    return [
+      FALLBACK_LEAGUES[0],
+      ...football.map((l) => ({
+        id: l.id,
+        name: l.name,
+        country: l.country || "Compétition",
+        logo: l.logo || null,
+      })),
+    ];
+  }, [fetchedLeagues]);
 
   const replaceParam = (key: string, value: string | null) => {
     const url = new URL(window.location.href);
@@ -132,40 +125,23 @@ export default function MatchesContent() {
     replaceParam("league", leagueId !== "all" ? leagueId : null);
   };
 
-  const fetchMatchesList = useCallback(
-    async (isBackground = false) => {
-      if (!isBackground) setIsLoading(true);
-      try {
-        const data = await getMatches({
-          date: selectedDate,
-          league: selectedLeague !== "all" ? selectedLeague : undefined,
-          sport: "football",
-        });
-        if (Array.isArray(data)) {
-          setMatches(data);
-          data.forEach((m) => cacheMatch(m));
-        }
-      } catch (err) {
-        console.warn("[MatchesContent] Erreur récupération des matchs:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [selectedDate, selectedLeague]
-  );
+  const { data: matches = [], isLoading } = useQuery({
+    queryKey: ["matches", "list", selectedDate, selectedLeague] as const,
+    queryFn: () =>
+      getMatches({
+        date: selectedDate,
+        league: selectedLeague !== "all" ? selectedLeague : undefined,
+        sport: "football",
+      }),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+    placeholderData: (prev) => prev,
+  });
 
   useEffect(() => {
-    // Microtask : fetchMatchesList active le loader (setState) — hors corps
-    // d'effet pour éviter un rendu en cascade immédiat.
-    const t = setTimeout(() => fetchMatchesList(), 0);
-    return () => clearTimeout(t);
-  }, [fetchMatchesList]);
-
-  // Polling automatique 30s
-  useEffect(() => {
-    const interval = setInterval(() => fetchMatchesList(true), 30_000);
-    return () => clearInterval(interval);
-  }, [fetchMatchesList]);
+    matches.forEach((m) => cacheMatch(m));
+  }, [matches]);
 
   const leagueInfo = useMemo(
     () => (selectedLeague === "all" ? null : leagues.find((l) => l.id === selectedLeague) ?? null),
@@ -336,11 +312,18 @@ export default function MatchesContent() {
             {/* Liste */}
             <section>
               {isLoading ? (
-                <div className="animate-pulse space-y-6 pt-4 motion-reduce:animate-none" aria-busy="true">
+                <div className="animate-pulse space-y-3 pt-4 motion-reduce:animate-none" aria-busy="true">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="flex items-center gap-4">
-                      <div className="h-8 w-8 rounded-full bg-[#1c1c1c]" />
-                      <div className="h-4 flex-1 rounded bg-[#1c1c1c]" />
+                    <div key={i} className="flex items-center justify-between gap-4 rounded-xl bg-zinc-900/50 border border-white/5 px-4 py-3.5">
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className="h-6 w-6 rounded-full bg-zinc-800 shrink-0" />
+                        <div className="h-3.5 w-28 rounded bg-zinc-800" />
+                      </div>
+                      <div className="h-4 w-12 rounded bg-zinc-800" />
+                      <div className="flex items-center justify-end gap-3 flex-1">
+                        <div className="h-3.5 w-28 rounded bg-zinc-800" />
+                        <div className="h-6 w-6 rounded-full bg-zinc-800 shrink-0" />
+                      </div>
                     </div>
                   ))}
                 </div>

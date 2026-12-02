@@ -1,6 +1,5 @@
 import { Router, Request, Response } from 'express';
 import { spawn } from 'child_process';
-import { existsSync } from 'fs';
 import axios from 'axios';
 import { ProviderManager } from '../streaming/provider-manager';
 import { StreamQuery } from '../streaming/providers/provider.interface';
@@ -8,31 +7,13 @@ import { DirectScraper, getUqloadDirectLink, extractUqloadCode } from '../stream
 import { getOtakuDirectLink } from '../otaku/otaku.service';
 import { isSignedLinkExpired } from '../../utils/link-ttl';
 import { docMatchesQuery } from '../../utils/title-match';
+import { resolveFfmpegBinary } from '../../utils/ffmpeg';
 import Movie from '../../models/Movie';
 import Serie from '../../models/Serie';
 import tmdbClient from '../../config/tmdb';
 
 const router = Router();
 const providerManager = new ProviderManager();
-
-/**
- * Localise le binaire FFmpeg. En production (Railway/Nixpacks), ffmpeg n'est pas
- * forcément installé au niveau système : on privilégie le binaire embarqué par
- * `ffmpeg-static`, puis FFMPEG_PATH, puis la commande système.
- */
-function resolveFfmpegBinary(): string {
-  const explicit = process.env.FFMPEG_PATH;
-  if (explicit && existsSync(explicit)) return explicit;
-  try {
-    // ffmpeg-static n'expose pas de typages : require pour éviter le TS7016.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const staticPath = require('ffmpeg-static') as string | null;
-    if (staticPath && existsSync(staticPath)) return staticPath;
-  } catch {
-    /* module absent : on retombe sur le binaire système */
-  }
-  return explicit || 'ffmpeg';
-}
 
 const FFMPEG_BIN = resolveFfmpegBinary();
 
@@ -161,6 +142,7 @@ router.get('/resolve', async (req: Request, res: Response) => {
       language,
       isIOS,
       year: tmdbYear,
+      preferMp4: true,
     };
 
     console.log(`[Download Resolve] Résolution: "${query.title}" (FR="${frenchTitle || 'N/A'}", VO="${origTitle || 'N/A'}", type=${type}, S${season || 1}E${episode || 1}, premium=${isPrem}, isIOS=${isIOS})`);
@@ -418,7 +400,7 @@ router.get('/resolve', async (req: Request, res: Response) => {
     // naviguerait sur la page de l'hébergeur au lieu de télécharger.
     const isHtml = isEmbedOrHtml(downloadUrl);
     const isServedFile = isDirectVideoUrl(downloadUrl) || downloadUrl.includes('/api/download/') || downloadUrl.includes('/api/stream/');
-    if (isHtml || !isServedFile) {
+    if (isHtml || !isServedFile || DirectScraper.isFakeOrPromoUrl(downloadUrl)) {
       console.warn(`[Download Resolve] ⚠️ URL finale non téléchargeable (${downloadUrl}) → rejeté pour éviter d'ouvrir une page web au lieu de télécharger.`);
       return res.status(404).json({
         success: false,
@@ -698,34 +680,39 @@ async function upgradeToDirectFile(
   hlsUrl: string,
   filename: string
 ): Promise<boolean> {
-  let direct = null as any;
-  try {
-    direct = await DirectScraper.resolve(hlsUrl, false);
-  } catch (err: any) {
-    console.warn('[Download Stream] Échec extraction MP4 direct:', err?.message);
-  }
-  if (direct?.directUrl && direct.type === 'mp4' && direct.directUrl !== hlsUrl) {
-    if (await serveFileProxy(req, res, direct.directUrl, filename)) {
-      console.log(`[Download Stream] HLS remplacé par le MP4 direct : ${direct.directUrl.slice(0, 80)}`);
-      return true;
+  // Une URL déjà en .m3u8 n'est pas une page embed : inutile de la scraper en HTML.
+  if (!/\.m3u8(\?|$)/i.test(hlsUrl)) {
+    let direct = null as any;
+    try {
+      direct = await DirectScraper.resolve(hlsUrl, false);
+    } catch (err: any) {
+      console.warn('[Download Stream] Échec extraction MP4 direct:', err?.message);
+    }
+    if (direct?.directUrl && direct.type === 'mp4' && direct.directUrl !== hlsUrl) {
+      if (await serveFileProxy(req, res, direct.directUrl, filename)) {
+        console.log(`[Download Stream] HLS remplacé par le MP4 direct : ${direct.directUrl.slice(0, 80)}`);
+        return true;
+      }
     }
   }
 
   // Les HLS Uqload ne se relèvent pas depuis la playlist : le code du fichier
   // est dans le chemin (/hls2/…/<code>_h/master.m3u8) et l'API Uqload donne le
   // MP4 équivalent, celui qui porte une Content-Length.
-  const code = hlsUrl.match(/\/([a-z0-9]{10,})_h\/[^/]*\.m3u8/i)?.[1]
-    || hlsUrl.match(/\/([a-z0-9]{10,})_[a-z,]+\.urlset/i)?.[1]
-    || extractUqloadCode(hlsUrl);
-  if (code) {
-    try {
-      const uq = await getUqloadDirectLink(code, false);
-      if (uq?.directUrl && uq.type === 'mp4' && (await serveFileProxy(req, res, uq.directUrl, filename))) {
-        console.log(`[Download Stream] HLS Uqload ${code} remplacé par le MP4 direct`);
-        return true;
+  if (/uqload/i.test(hlsUrl)) {
+    const code = hlsUrl.match(/\/([a-z0-9]{10,})_h\/[^/]*\.m3u8/i)?.[1]
+      || hlsUrl.match(/\/([a-z0-9]{10,})_[a-z,]+\.urlset/i)?.[1]
+      || extractUqloadCode(hlsUrl);
+    if (code) {
+      try {
+        const uq = await getUqloadDirectLink(code, false);
+        if (uq?.directUrl && uq.type === 'mp4' && (await serveFileProxy(req, res, uq.directUrl, filename))) {
+          console.log(`[Download Stream] HLS Uqload ${code} remplacé par le MP4 direct`);
+          return true;
+        }
+      } catch (err: any) {
+        console.warn('[Download Stream] Échec API Uqload:', err?.message);
       }
-    } catch (err: any) {
-      console.warn('[Download Stream] Échec API Uqload:', err?.message);
     }
   }
 
@@ -758,10 +745,9 @@ router.get('/stream', async (req: Request, res: Response) => {
     return;
   }
 
-  // Une page lecteur n'est pas une playlist : FFmpeg produirait une réponse
-  // 200 vide « chunked » sans Content-Length (taille inconnue côté iOS).
-  if (/\.html?(\?|$)|\/embed-|\/e\/|vidlink\.pro|youtube\.com/i.test(m3u8Url)) {
-    res.status(400).json({ success: false, error: 'URL de playlist HLS attendue' });
+  // Une page lecteur ou une URL leurre n'est pas une playlist exploitable.
+  if (/\.html?(\?|$)|\/embed-|\/e\/|vidlink\.pro|youtube\.com/i.test(m3u8Url) || DirectScraper.isFakeOrPromoUrl(m3u8Url)) {
+    res.status(400).json({ success: false, error: 'URL de playlist HLS exploitable attendue' });
     return;
   }
 
@@ -791,7 +777,13 @@ router.get('/stream', async (req: Request, res: Response) => {
     res.status(status).json({ success: false, error: message });
   };
 
-  const referer = m3u8Url.includes('uqload') ? 'https://uqload.is/' : m3u8Url.includes('vidzy') ? 'https://vidzy.cc/' : '';
+  const referer = m3u8Url.includes('uqload')
+    ? 'https://uqload.is/'
+    : m3u8Url.includes('vidzy')
+      ? 'https://vidzy.cc/'
+      : m3u8Url.includes('fsvid')
+        ? 'https://fsvid.lol/'
+        : '';
   const headers = `User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36\r\n${referer ? `Referer: ${referer}\r\n` : ''}`;
 
   const ffmpeg = spawn(FFMPEG_BIN, [
@@ -806,6 +798,7 @@ router.get('/stream', async (req: Request, res: Response) => {
   ]);
 
   let started = false;
+  let ffmpegStderr = '';
 
   // Les en-têtes de téléchargement ne sont posés qu'au premier octet produit :
   // tant que ffmpeg n'a rien sorti, on peut encore répondre par une erreur JSON.
@@ -832,7 +825,9 @@ router.get('/stream', async (req: Request, res: Response) => {
 
   res.on('drain', () => ffmpeg.stdout.resume());
 
-  ffmpeg.stderr.on('data', () => {});
+  ffmpeg.stderr.on('data', (chunk: Buffer) => {
+    ffmpegStderr = (ffmpegStderr + chunk.toString('utf8')).slice(-2048);
+  });
 
   ffmpeg.on('error', (err: NodeJS.ErrnoException) => {
     console.error(`[Download Stream] FFmpeg introuvable/erreur (${FFMPEG_BIN}):`, err.message);
@@ -842,10 +837,13 @@ router.get('/stream', async (req: Request, res: Response) => {
     );
   });
 
-  ffmpeg.on('close', (code: number | null) => {
+  ffmpeg.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
     if (!started) {
       if (code !== 0) {
-        sendStreamError(502, `Impossible de convertir cette playlist HLS (ffmpeg code ${code}). Le lien est peut-être expiré.`);
+        console.error(
+          `[Download Stream] FFmpeg échoué (bin=${FFMPEG_BIN}, code=${code}, signal=${signal}): ${ffmpegStderr.slice(-400)}`
+        );
+        sendStreamError(502, `Impossible de convertir cette playlist HLS (ffmpeg code ${code ?? signal}). Le lien est peut-être expiré.`);
       } else {
         sendStreamError(502, "La playlist HLS n'a produit aucun flux exploitable.");
       }
@@ -854,8 +852,8 @@ router.get('/stream', async (req: Request, res: Response) => {
     if (!res.writableEnded) res.end();
   });
 
-  req.on('close', () => {
-    ffmpeg.kill('SIGKILL');
+  res.on('close', () => {
+    if (!res.writableEnded) ffmpeg.kill('SIGKILL');
   });
 });
 

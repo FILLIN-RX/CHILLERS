@@ -60,6 +60,8 @@ function sourceOffsetHours(tsMs: number): number {
 const shortHash = (value: string) => crypto.createHash('sha1').update(value).digest('hex').slice(0, 12);
 
 const MATCH_CACHE = new LRUCache<string, SportsMatch[]>({ max: 10, ttl: 60_000 });
+let LAST_GOOD_STREAMIZ: { ts: number; data: SportsMatch[] } | null = null;
+const LAST_GOOD_TTL_MS = 5 * 60_000;
 const STREAM_CACHE = new LRUCache<string, ResolvedSportsStream>({ max: 60, ttl: 5 * 60_000 });
 
 async function fetchText(url: string, referer?: string, timeout = 12_000): Promise<string> {
@@ -149,10 +151,16 @@ export async function getStreamizMatches(): Promise<SportsMatch[]> {
       });
     }
 
-    MATCH_CACHE.set('streamiz', matches);
+    if (matches.length > 0) {
+      MATCH_CACHE.set('streamiz', matches);
+      LAST_GOOD_STREAMIZ = { ts: Date.now(), data: matches };
+    }
     return matches;
   } catch (err: any) {
     console.warn('[streamiz] programme indisponible:', err?.stack?.split('\n').slice(0, 3).join(' | ') || err?.message || String(err));
+    if (LAST_GOOD_STREAMIZ && Date.now() - LAST_GOOD_STREAMIZ.ts < LAST_GOOD_TTL_MS) {
+      return LAST_GOOD_STREAMIZ.data;
+    }
     return [];
   }
 }

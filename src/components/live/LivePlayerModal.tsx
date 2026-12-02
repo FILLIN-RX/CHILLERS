@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect } from "react";
-import LivePlayer from "@/components/LivePlayer";
+import dynamic from "next/dynamic";
 import type { LiveChannel } from "@/types/live";
 import { acquireModalScrollLock, releaseModalScrollLock } from "@/lib/modalScrollLock";
+
+const LivePlayer = dynamic(() => import("@/components/LivePlayer"), { ssr: false });
 
 /**
  * Lecteur plein écran en modal (remplace les anciennes pages détail /live/[slug]).

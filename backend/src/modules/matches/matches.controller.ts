@@ -128,7 +128,8 @@ export class MatchesController {
         return;
       }
 
-      const stream = await matchesService.getMatchStream(matchId);
+      const forceRefresh = req.query.refresh === 'true' || req.query.force === '1';
+      const stream = await matchesService.getMatchStream(matchId, forceRefresh);
 
       if (!stream) {
         res.json({

@@ -25,6 +25,7 @@ export interface LiveBallMatch {
 export interface ResolvedStream {
   url: string;
   type: 'hls' | 'iframe';
+  servers?: Array<{ url: string; type: 'hls' | 'iframe' }>;
 }
 
 const USER_AGENT =
@@ -1095,8 +1096,15 @@ export async function resolveLiveBallStream(matchId: string, forceRefresh = fals
       return null;
     }
 
-    // Collect all candidate decoded tokens
+    // Collect all candidate decoded tokens & direct servers
     const candidateTokens: string[] = [];
+    const collectedServers: Array<{ url: string; type: 'hls' | 'iframe' }> = [];
+    const seenServerUrls = new Set<string>();
+    const pushServer = (u: string, type: 'hls' | 'iframe') => {
+      if (!u || seenServerUrls.has(u) || isForbiddenPageUrl(u)) return;
+      seenServerUrls.add(u);
+      collectedServers.push({ url: u, type });
+    };
 
     // 1. FORMAT COURANT : window._lbStreams = {"b0":{"t":"base64token"},"b1":{"t":"base64token"}};
     const streamMatch =
@@ -1118,10 +1126,7 @@ export async function resolveLiveBallStream(matchId: string, forceRefresh = fals
             else if (u.startsWith('/') && /\.m3u8/i.test(u)) u = `https://${activeDomain}${u}`;
             if (/^https?:\/\//i.test(u) && !isForbiddenPageUrl(u)) {
               const type = /\.m3u8($|\?)/i.test(u) ? 'hls' : 'iframe';
-              const stream: ResolvedStream = { url: u, type };
-              STREAM_CACHE.set(matchId, stream);
-              console.log(`[LiveBall] ✓ Direct stream found in _lbStreams for match ${matchId} (${type}): ${u}`);
-              return stream;
+              pushServer(u, type);
             }
           }
 
@@ -1158,24 +1163,28 @@ export async function resolveLiveBallStream(matchId: string, forceRefresh = fals
     console.log(`[LiveBall] Found ${candidateTokens.length} stream token candidate(s) for match ${matchId}`);
     const proxy = await getEffectiveProxy();
 
-    // Try resolving with candidate tokens
+    // Try resolving candidate tokens (with bounded deadline per post so one hung token doesn't block b1/b2)
     for (const token of candidateTokens) {
+      let tokenResolved = false;
       for (const formatFlag of ['0', '1']) {
         const body = JSON.stringify({ t: token, f: formatFlag });
         let stdout: string | null = null;
 
-        // 1. Cloudscraper direct (sans proxy d'abord)
+        // 1. Cloudscraper direct (borné à 5s)
         try {
-          const csData = await (cloudscraper as any).post({
-            uri: `https://${activeDomain}/api/c/r`,
-            body: { t: token, f: formatFlag },
-            json: true,
-            headers: {
-              Referer: `https://${activeDomain}/match/${matchId}`,
-              Origin: `https://${activeDomain}`,
-              'User-Agent': USER_AGENT,
-            },
-          });
+          const csData = await withDeadline(
+            (cloudscraper as any).post({
+              uri: `https://${activeDomain}/api/c/r`,
+              body: { t: token, f: formatFlag },
+              json: true,
+              headers: {
+                Referer: `https://${activeDomain}/match/${matchId}`,
+                Origin: `https://${activeDomain}`,
+                'User-Agent': USER_AGENT,
+              },
+            }),
+            5_000,
+          );
           if (csData) {
             stdout = typeof csData === 'string' ? csData : JSON.stringify(csData);
           }
@@ -1217,17 +1226,20 @@ export async function resolveLiveBallStream(matchId: string, forceRefresh = fals
         // 4. Fallback avec proxy si direct n'a pas répondu
         if (!stdout && proxy) {
           try {
-            const csData = await (cloudscraper as any).post({
-              uri: `https://${activeDomain}/api/c/r`,
-              body: { t: token, f: formatFlag },
-              json: true,
-              headers: {
-                Referer: `https://${activeDomain}/match/${matchId}`,
-                Origin: `https://${activeDomain}`,
-                'User-Agent': USER_AGENT,
-              },
-              proxy,
-            });
+            const csData = await withDeadline(
+              (cloudscraper as any).post({
+                uri: `https://${activeDomain}/api/c/r`,
+                body: { t: token, f: formatFlag },
+                json: true,
+                headers: {
+                  Referer: `https://${activeDomain}/match/${matchId}`,
+                  Origin: `https://${activeDomain}`,
+                  'User-Agent': USER_AGENT,
+                },
+                proxy,
+              }),
+              5_000,
+            );
             if (csData) {
               stdout = typeof csData === 'string' ? csData : JSON.stringify(csData);
             }
@@ -1255,14 +1267,30 @@ export async function resolveLiveBallStream(matchId: string, forceRefresh = fals
         const type: 'hls' | 'iframe' =
           parsed.m === 'f' || !/\.m3u8($|\?)/i.test(url) ? 'iframe' : 'hls';
 
-        if (type === 'hls' && !/^https?:\/\//.test(url)) continue;
-        if (type === 'iframe' && !/^https?:\/\//i.test(url)) continue;
+        if (!/^https?:\/\//i.test(url)) continue;
 
-        const stream: ResolvedStream = { url, type };
-        STREAM_CACHE.set(matchId, stream);
-        console.log(`[LiveBall] ✓ Stream resolved successfully for match ${matchId} (${type}): ${url.slice(0, 80)}...`);
-        return stream;
+        pushServer(url, type);
+        tokenResolved = true;
+        if (type === 'hls') break;
       }
+      if (tokenResolved && collectedServers.filter((s) => s.type === 'hls').length >= 2) {
+        break;
+      }
+    }
+
+    if (collectedServers.length > 0) {
+      const ordered = [
+        ...collectedServers.filter((s) => s.type === 'hls'),
+        ...collectedServers.filter((s) => s.type !== 'hls'),
+      ];
+      const stream: ResolvedStream = {
+        url: ordered[0].url,
+        type: ordered[0].type,
+        servers: ordered,
+      };
+      STREAM_CACHE.set(matchId, stream);
+      console.log(`[LiveBall] ✓ Resolved ${ordered.length} server(s) for match ${matchId} (${stream.type}): ${stream.url.slice(0, 80)}...`);
+      return stream;
     }
 
     // 3. ULTIMATE FALLBACK: inspect HTML for embedded iframe or direct stream URLs

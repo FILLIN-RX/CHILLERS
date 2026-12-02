@@ -293,9 +293,12 @@ export async function extractEmbedVersions(pageUrl: string): Promise<{
 /**
  * Résout le lien direct MP4 1080p (Full HD) à partir de l'embed Vidzy
  */
-export async function resolveVidzyDirectStream(embedUrl: string): Promise<{ streamUrl: string; fileSize: string } | null> {
+export async function resolveVidzyDirectStream(
+  embedUrl: string,
+  preferMp4 = false,
+): Promise<{ streamUrl: string; fileSize: string } | null> {
   try {
-    const directScraped = await DirectScraper.resolve(embedUrl);
+    const directScraped = await DirectScraper.resolve(embedUrl, !preferMp4);
     if (directScraped?.directUrl) {
       return {
         streamUrl: directScraped.directUrl,
@@ -476,6 +479,89 @@ function rankCandidates(
   });
 }
 
+function frenchStreamHostRank(url: string, preferMp4: boolean): number {
+  const s = (url || '').toLowerCase();
+  if (preferMp4) {
+    // En mode téléchargement, on privilégie les hôtes MP4 directs avant fsvid (HLS uniquement).
+    if (s.includes('vidzy')) return 1;
+    if (s.includes('uqload')) return 2;
+    if (s.includes('dood')) return 3;
+    if (s.includes('voe')) return 4;
+    if (s.includes('streamtape')) return 5;
+    if (s.includes('luluv') || s.includes('lulu')) return 6;
+    if (s.includes('fsvid')) return 7;
+    return 8;
+  }
+  if (s.includes('uqload')) return 1;
+  if (s.includes('dood')) return 2;
+  if (s.includes('voe')) return 3;
+  if (s.includes('streamtape')) return 4;
+  if (s.includes('luluv') || s.includes('lulu')) return 5;
+  if (s.includes('fsvid')) return 6;
+  if (s.includes('vidzy')) return 7; // /d/ souvent lent ou en 5xx
+  return 8;
+}
+
+const WAVE_SIZE = 2;
+
+/**
+ * Sonde les candidats par vagues parallèles de 2 pour diviser la latence
+ * quand les premiers miroirs timeout ou bloquent, tout en respectant l'ordre
+ * de priorité (et la préférence MP4 en téléchargement).
+ */
+async function resolveVersionsInWaves(
+  candidates: FrenchStreamVersion[],
+  opts: {
+    preferMp4: boolean;
+    strictLang: boolean;
+    preferredLang: 'fr' | 'vostfr' | 'en' | 'vo';
+    bestTitle: string;
+    includeLabelInLangCheck?: boolean;
+  },
+): Promise<{ version: FrenchStreamVersion; streamUrl: string; fileSize: string } | null> {
+  const probeOne = async (
+    v: FrenchStreamVersion,
+  ): Promise<{ version: FrenchStreamVersion; streamUrl: string; fileSize: string } | null> => {
+    try {
+      let streamUrl: string | undefined;
+      let fileSize = '1080p Full HD';
+      if (v.embedUrl.toLowerCase().includes('vidzy')) {
+        const vidzy = await resolveVidzyDirectStream(v.embedUrl, opts.preferMp4);
+        if (vidzy?.streamUrl) {
+          streamUrl = vidzy.streamUrl;
+          fileSize = vidzy.fileSize;
+        }
+      } else {
+        const direct = await DirectScraper.resolve(v.embedUrl, !opts.preferMp4);
+        if (direct?.directUrl) {
+          streamUrl = direct.directUrl;
+        }
+      }
+      if (!streamUrl) return null;
+      const titreForCheck = opts.includeLabelInLangCheck ? `${opts.bestTitle} ${v.label}` : opts.bestTitle;
+      if (opts.strictLang && !isLanguageCompatible(opts.preferredLang, { titre: titreForCheck, lien: streamUrl })) {
+        return null;
+      }
+      return { version: v, streamUrl, fileSize };
+    } catch {
+      return null;
+    }
+  };
+
+  for (let i = 0; i < candidates.length; i += WAVE_SIZE) {
+    const wave = candidates.slice(i, i + WAVE_SIZE);
+    const settled = await Promise.all(wave.map(probeOne));
+    const hits = settled.filter((r): r is NonNullable<typeof r> => r !== null);
+    if (hits.length === 0) continue;
+    if (opts.preferMp4) {
+      const mp4Hit = hits.find((h) => /\.mp4(\?|$)/i.test(h.streamUrl));
+      if (mp4Hit) return mp4Hit;
+    }
+    return hits[0];
+  }
+  return null;
+}
+
 /**
  * Recherche et résout directement un film en Haute Résolution (1080p)
  */
@@ -487,7 +573,8 @@ export async function getFrenchStreamMovie(
   originalTitle?: string,
   directors?: string[],
   mainActors?: string[],
-  frenchTitle?: string
+  frenchTitle?: string,
+  preferMp4 = false
 ): Promise<FrenchStreamDirectResult | null> {
   try {
     let bestUrl = '';
@@ -653,83 +740,41 @@ export async function getFrenchStreamMovie(
 
     const savedPagePath = toRelativePath(bestUrl);
 
-    const vidzyVersions = filteredVersions
-      .filter(v => v.embedUrl.includes('vidzy'))
-      .sort((a, b) => langRank(a.label) - langRank(b.label));
+    const movieHostRank = (u: string) => {
+      const s = (u || '').toLowerCase();
+      if (preferMp4) return frenchStreamHostRank(u, true);
+      // Streaming film : Vidzy / Uqload / Dood en priorité avant les autres.
+      if (s.includes('vidzy')) return 1;
+      if (s.includes('uqload')) return 2;
+      if (s.includes('dood')) return 3;
+      return frenchStreamHostRank(u, false) + 2;
+    };
 
-    for (const v of vidzyVersions) {
-      const direct = await resolveVidzyDirectStream(v.embedUrl);
-      if (direct?.streamUrl) {
-        if (strictLang && !isLanguageCompatible(preferredLang, { titre: bestTitle, lien: direct.streamUrl })) {
-          console.log(`[FrenchStream HQ] Flux direct ignoré (incompatible avec lang=${preferredLang}): ${direct.streamUrl.slice(0, 70)}...`);
-          continue;
-        }
-        console.log(`[FrenchStream HQ] Flux direct 1080p résolu (${v.label}) [isVO=${isVO}]: ${direct.streamUrl.slice(0, 70)}...`);
-        return {
-          title: resolvedTitle || bestTitle,
-          quality: '1080p',
-          fileSize: direct.fileSize,
-          streamUrl: direct.streamUrl,
-          embedUrl: v.embedUrl,
-          pagePath: savedPagePath,
-          source: 'frenchstream'
-        };
-      }
-    }
+    const directCandidates = [...filteredVersions].sort((a, b) => {
+      const diffHost = movieHostRank(a.embedUrl) - movieHostRank(b.embedUrl);
+      if (diffHost !== 0) return diffHost;
+      return langRank(a.label) - langRank(b.label);
+    });
 
-    // 2. Tenter la résolution directe alternative (Uqload HLS / Doodstream) si Vidzy indisponible
-    const otherDirectVersions = filteredVersions
-      .filter(v => !v.embedUrl.includes('vidzy') && (v.embedUrl.includes('uqload') || v.embedUrl.includes('dood')))
-      .sort((a, b) => langRank(a.label) - langRank(b.label));
+    const resolvedMovie = await resolveVersionsInWaves(directCandidates.slice(0, 6), {
+      preferMp4,
+      strictLang,
+      preferredLang,
+      bestTitle,
+      includeLabelInLangCheck: true,
+    });
 
-    for (const v of otherDirectVersions) {
-      try {
-        const direct = await DirectScraper.resolve(v.embedUrl);
-        if (direct?.directUrl) {
-          if (strictLang && !isLanguageCompatible(preferredLang, { titre: bestTitle, lien: direct.directUrl })) {
-            console.log(`[FrenchStream HQ] Flux direct alternatif ignoré (incompatible avec lang=${preferredLang}): ${direct.directUrl.slice(0, 70)}...`);
-            continue;
-          }
-          console.log(`[FrenchStream HQ] Flux direct alternatif résolu (${v.label}): ${direct.directUrl.slice(0, 70)}...`);
-          return {
-            title: resolvedTitle || bestTitle,
-            quality: '1080p',
-            fileSize: '1080p Full HD',
-            streamUrl: direct.directUrl,
-            embedUrl: v.embedUrl,
-            pagePath: savedPagePath,
-            source: 'frenchstream'
-          };
-        }
-      } catch (_) {}
-    }
-
-    // 3. Hôtes restants (VOE et clones, /e/<code>) : tentative générique —
-    //    extraire le lien direct plutôt que de servir le lecteur (et ses pubs).
-    const restVersions = filteredVersions
-      .filter(v => !v.embedUrl.includes('vidzy') && !v.embedUrl.includes('uqload') && !v.embedUrl.includes('dood'))
-      .sort((a, b) => langRank(a.label) - langRank(b.label));
-
-    for (const v of restVersions.slice(0, 3)) {
-      try {
-        const direct = await DirectScraper.resolve(v.embedUrl);
-        if (direct?.directUrl) {
-          if (strictLang && !isLanguageCompatible(preferredLang, { titre: `${bestTitle} ${v.label}`, lien: direct.directUrl })) {
-            console.log(`[FrenchStream HQ] Lecteur générique ignoré (incompatible avec lang=${preferredLang}): ${direct.directUrl.slice(0, 70)}...`);
-            continue;
-          }
-          console.log(`[FrenchStream HQ] Lecteur générique résolu (${v.label}): ${direct.directUrl.slice(0, 70)}...`);
-          return {
-            title: resolvedTitle || bestTitle,
-            quality: '1080p',
-            fileSize: '1080p Full HD',
-            streamUrl: direct.directUrl,
-            embedUrl: v.embedUrl,
-            pagePath: savedPagePath,
-            source: 'frenchstream'
-          };
-        }
-      } catch (_) {}
+    if (resolvedMovie) {
+      console.log(`[FrenchStream HQ] Flux direct 1080p résolu (${resolvedMovie.version.label}) [isVO=${isVO}, preferMp4=${preferMp4}]: ${resolvedMovie.streamUrl.slice(0, 70)}...`);
+      return {
+        title: resolvedTitle || bestTitle,
+        quality: '1080p',
+        fileSize: resolvedMovie.fileSize,
+        streamUrl: resolvedMovie.streamUrl,
+        embedUrl: resolvedMovie.version.embedUrl,
+        pagePath: savedPagePath,
+        source: 'frenchstream'
+      };
     }
 
     const sortedVersions = [...filteredVersions].sort((a, b) => langRank(a.label) - langRank(b.label));
@@ -939,7 +984,8 @@ export async function getFrenchStreamEpisode(
   preferredLang: 'fr' | 'vostfr' | 'en' | 'vo' = 'fr',
   knownPagePath?: string,
   originalTitle?: string,
-  frenchTitle?: string
+  frenchTitle?: string,
+  preferMp4 = false
 ): Promise<FrenchStreamDirectResult | null> {
   try {
     const targetSeason = season > 0 ? season : 1;
@@ -1087,45 +1133,33 @@ export async function getFrenchStreamEpisode(
 
     const savedPagePath = toRelativePath(bestUrl);
 
-    // 1. Résolution directe sur tous les hébergeurs (pas seulement
-    //    vidzy/uqload/dood) : les pages exposent aussi premium/fsvid, netu,
-    //    voe… et vidzy peut être temporairement indisponible (timeout / 5xx).
-    const hostRank = (u: string) => {
-      const s = (u || '').toLowerCase();
-      if (s.includes('uqload')) return 1;
-      if (s.includes('dood')) return 2;
-      if (s.includes('voe')) return 3;
-      if (s.includes('streamtape')) return 4;
-      if (s.includes('luluv') || s.includes('lulu')) return 5;
-      if (s.includes('fsvid')) return 6;
-      if (s.includes('vidzy')) return 7; // /d/ souvent lent ou en 5xx
-      return 8;
-    };
+    // 1. Résolution directe par vagues parallèles de 2 sur tous les hébergeurs
+    //    (vidzy/uqload en priorité quand preferMp4=true pour le téléchargement).
+    const hostRank = (u: string) => frenchStreamHostRank(u, preferMp4);
     const directCandidates = [...filteredVersions].sort((a, b) => {
       const diffHost = hostRank(a.embedUrl) - hostRank(b.embedUrl);
       if (diffHost !== 0) return diffHost;
       return langRank(a.label) - langRank(b.label);
     });
 
-    for (const v of directCandidates.slice(0, 6)) {
-      try {
-        const direct = await DirectScraper.resolve(v.embedUrl);
-        if (direct?.directUrl) {
-          if (strictLang && !isLanguageCompatible(preferredLang, { titre: bestTitle, lien: direct.directUrl })) {
-            continue;
-          }
-          console.log(`[FrenchStream HQ] Flux série direct résolu (${v.label}): ${direct.directUrl.slice(0, 70)}...`);
-          return {
-            title: resolvedTitle || `${bestTitle} S${targetSeason}E${targetEp}`,
-            quality: '1080p',
-            fileSize: '1080p Full HD',
-            streamUrl: direct.directUrl,
-            embedUrl: v.embedUrl,
-            pagePath: savedPagePath,
-            source: 'frenchstream'
-          };
-        }
-      } catch (_) {}
+    const resolvedEpisode = await resolveVersionsInWaves(directCandidates.slice(0, 6), {
+      preferMp4,
+      strictLang,
+      preferredLang,
+      bestTitle,
+    });
+
+    if (resolvedEpisode) {
+      console.log(`[FrenchStream HQ] Flux série direct résolu (${resolvedEpisode.version.label}) [preferMp4=${preferMp4}]: ${resolvedEpisode.streamUrl.slice(0, 70)}...`);
+      return {
+        title: resolvedTitle || `${bestTitle} S${targetSeason}E${targetEp}`,
+        quality: '1080p',
+        fileSize: resolvedEpisode.fileSize,
+        streamUrl: resolvedEpisode.streamUrl,
+        embedUrl: resolvedEpisode.version.embedUrl,
+        pagePath: savedPagePath,
+        source: 'frenchstream'
+      };
     }
 
     // 2. Fallback embed si aucune extraction directe n'a abouti — on évite

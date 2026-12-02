@@ -71,6 +71,7 @@ export const updateProgress = async (req: Request, res: Response): Promise<void>
         user.continueWatching.splice(index, 1);
       } else {
         user.continueWatching[index].progress = progress;
+        user.continueWatching[index].duration = duration;
         user.continueWatching[index].updatedAt = new Date();
       }
     } else {

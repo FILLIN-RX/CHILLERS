@@ -104,7 +104,7 @@ export default function AdminDashboard() {
         </div>
       </article>
       <article className="dash-panel dash-health">
-        <div className="dash-panel-heading"><div><span className="dash-card-label">ÉTAT DU SERVICE</span><h2>Surveillance</h2></div></div>
+        <div className="dash-panel-heading"><div><span className="dash-card-label">ÉTAT DU SERVICE</span><h2>Surveillance</h2></div><Link className="dash-inline-link" href="/admin/providers">Santé providers <ArrowRightOutlined /></Link></div>
         {data?.health ? <div className="dash-health-list">{Object.entries(data.health).map(([name, item]) => <div key={name}><span className={`dash-health-dot ${item.status === '✓' ? 'is-ok' : 'is-warning'}`} /><span>{name}</span><span className="dash-health-message">{item.message}</span></div>)}</div> : <p className="dash-muted">Les informations de santé ne sont pas disponibles.</p>}
       </article>
     </section>

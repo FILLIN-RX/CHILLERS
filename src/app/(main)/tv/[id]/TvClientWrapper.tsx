@@ -19,6 +19,7 @@ import SeriesDownloadModal from "@/features/downloads/SeriesDownloadModal";
 import Button from "@/components/Button";
 import CardImage from "@/components/CardImage";
 import MediaLogo from "@/components/MediaLogo";
+import TvDetailSkeleton from "@/components/TvDetailSkeleton";
 import { ChristmasGarland } from "@/components/christmas/ChristmasEffects";
 import LiquidGlassIndicator from "@/components/ui/LiquidGlassIndicator";
 import { ArrowLeft, Play, Star, CalendarBlank, FilmSlate, ShareNetwork, BookmarkSimple, X, Check, LinkSimple, ListNumbers, DownloadSimple } from "@phosphor-icons/react";
@@ -53,7 +54,7 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
     }
   }, [initialItem]);
 
-  const { data: itemData } = useMediaDetails(id, true, {
+  const { data: itemData, isLoading: itemLoading } = useMediaDetails(id, true, {
     initialData: normalizedInitial ?? undefined,
     staleTime: 5 * 60_000,
   });
@@ -249,6 +250,10 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
       setShareOpen(false);
     }, 2000);
   };
+
+  if (itemLoading && !item) {
+    return <TvDetailSkeleton />;
+  }
 
   if (!item) {
     return (

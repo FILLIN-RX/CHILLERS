@@ -19,6 +19,7 @@ import { isDeadEmbedPage } from './providers/direct-scraper';
 import { cacheTtlFor, isEmbedOrHtml, normalizeDirectUrl } from '../../utils/stream-result';
 import { CachedStream, streamCache, getCacheKey } from '../../utils/stream-cache';
 import { getSignedLinkTtlSeconds } from '../../utils/link-ttl';
+import { recordVodOutcome, setVodCooldown } from './vod-provider-score';
 import tmdbClient from '../../config/tmdb';
 import ProviderCatalogItem from '../../models/ProviderCatalogItem';
 
@@ -123,6 +124,8 @@ function cacheResult(key: string, result: CachedStream): void {
 export class ProviderManager {
   private providers: StreamingProvider[];
   private health: Map<string, ProviderHealth> = new Map();
+  /** Déduplication des résolutions en vol pour éviter les doubles scrapes parallèles. */
+  private inflight = new Map<string, Promise<CachedStream | null>>();
   /** Debounce : évite de re-scraper le même contenu plusieurs fois en // */
   private pendingScrapes = new Set<string>();
 
@@ -171,34 +174,102 @@ export class ProviderManager {
   }
 
   async getMovieStream(query: StreamQuery, opts?: { only?: string[] }): Promise<CachedStream | null> {
-    // ── Cache LRU ───────────────────────────────────────────────────────────
-    const cacheKey = getCacheKey('movie', query.tmdbId, undefined, undefined, query.isPremium, query.language || 'fr');
+    return this.resolveStream('movie', query, opts);
+  }
+
+  async getEpisodeStream(query: StreamQuery, opts?: { only?: string[] }): Promise<CachedStream | null> {
+    return this.resolveStream('episode', query, opts);
+  }
+
+  private readFreshCachedStream(cacheKey: string, label: string, only?: string[]): CachedStream | null {
     const cached = streamCache.get(cacheKey);
-    if (cached) {
-      if (!isCachedStreamFresh(cached)) {
-        console.warn(`[StreamCache] Entrée expirée purgée (movie ${query.tmdbId}, ${cached.provider}) → nouvelle résolution`);
-        streamCache.delete(cacheKey);
-      } else if (cached.directUrl && /\/(taunt|promo)\//i.test(cached.directUrl)) {
-        streamCache.delete(cacheKey);
-      } else if (!opts?.only || opts.only.includes(cached.provider)) {
-        console.log(`[Stream] Cache hit for movie ${query.tmdbId} (${cached.provider})`);
-        return cached;
+    if (!cached) return null;
+    if (!isCachedStreamFresh(cached)) {
+      console.warn(`[StreamCache] Entrée expirée purgée (${label}, ${cached.provider}) → nouvelle résolution`);
+      streamCache.delete(cacheKey);
+      return null;
+    }
+    if (cached.directUrl && /\/(taunt|promo|troll)\//i.test(cached.directUrl)) {
+      streamCache.delete(cacheKey);
+      return null;
+    }
+    if (only && !only.includes(cached.provider)) return null;
+    return cached;
+  }
+
+  private async resolveStream(
+    type: 'movie' | 'episode',
+    query: StreamQuery,
+    opts?: { only?: string[] },
+  ): Promise<CachedStream | null> {
+    const lang = query.language || 'fr';
+    const baseCacheKey = getCacheKey(
+      type,
+      query.tmdbId,
+      type === 'episode' ? query.season : undefined,
+      type === 'episode' ? query.episode : undefined,
+      query.isPremium,
+      lang,
+    );
+    const effectiveCacheKey = query.preferMp4 ? `${baseCacheKey}:mp4` : baseCacheKey;
+    const label = type === 'episode'
+      ? `épisode ${query.tmdbId} S${query.season}E${query.episode}`
+      : `movie ${query.tmdbId}`;
+
+    // ── Cache LRU ───────────────────────────────────────────────────────────
+    const cachedExact = this.readFreshCachedStream(effectiveCacheKey, label, opts?.only);
+    if (cachedExact) {
+      console.log(`[Stream] Cache hit for ${label} (${cachedExact.provider})`);
+      return cachedExact;
+    }
+    // En mode téléchargement (preferMp4), un cache streaming déjà en MP4 direct est réutilisable.
+    if (query.preferMp4) {
+      const streamCached = this.readFreshCachedStream(baseCacheKey, label, opts?.only);
+      if (streamCached?.directType === 'mp4' && streamCached.directUrl) {
+        console.log(`[Stream] Cache hit MP4 réutilisé pour ${label} (${streamCached.provider})`);
+        return streamCached;
       }
     }
 
+    const onlyKey = opts?.only ? [...opts.only].sort().join(',') : '*';
+    const inflightKey = `${effectiveCacheKey}:only=${onlyKey}`;
+    const existing = this.inflight.get(inflightKey);
+    if (existing) {
+      console.log(`[Stream] Requête en vol dédupliquée pour ${label} (${inflightKey})`);
+      return existing;
+    }
+
+    const workQuery: StreamQuery = { ...query };
+    const task = this.executeProviderChain(type, workQuery, effectiveCacheKey, label, opts)
+      .finally(() => {
+        this.inflight.delete(inflightKey);
+      });
+
+    this.inflight.set(inflightKey, task);
+    return task;
+  }
+
+  private async executeProviderChain(
+    type: 'movie' | 'episode',
+    query: StreamQuery,
+    cacheKey: string,
+    label: string,
+    opts?: { only?: string[] },
+  ): Promise<CachedStream | null> {
     await this.enrichQueryTitles(query);
 
     const attempts: ProviderAttempt[] = [];
     let weak: ProviderAttempt | null = null;
     const activeProviders = await this.filterProviders(query, opts?.only);
+    const tag = type === 'episode' ? 'Episode' : 'Movie';
 
     for (const provider of activeProviders) {
-      const attempt = await this.tryProvider(provider, 'movie', query);
+      const attempt = await this.tryProvider(provider, type, query);
       attempts.push(attempt);
-      console.log(`[Stream] Movie provider "${provider.name}" → ${attempt.status}${attempt.status === 'error' && attempt.reason ? ` (${attempt.reason})` : ''}`);
+      console.log(`[Stream] ${tag} provider "${provider.name}" → ${attempt.status}${attempt.status === 'error' && attempt.reason ? ` (${attempt.reason})` : ''}`);
       if (attempt.status === 'success') {
         console.log(
-          `[Stream] Movie stream found via "${provider.name}" after ${attempts.length} attempt(s)`
+          `[Stream] ${tag} stream found via "${provider.name}" after ${attempts.length} attempt(s)`
         );
         const result = toCachedStream(attempt);
         if (!opts?.only) {
@@ -224,81 +295,17 @@ export class ProviderManager {
 
     if (weak) {
       console.warn(
-        `[Stream] Aucun provider jouable pour le movie ${query.tmdbId}, dernier recours "${weak.provider}" (embed sans directUrl) — cache court`
+        `[Stream] Aucun provider jouable pour ${label}, dernier recours "${weak.provider}" (embed sans directUrl) — cache court`
       );
       const result = toCachedStream(weak);
-      streamCache.set(cacheKey, result, { ttl: WEAK_CACHE_TTL });
+      if (!opts?.only) {
+        streamCache.set(cacheKey, result, { ttl: WEAK_CACHE_TTL });
+      }
       return result;
     }
 
     console.error(
-      `[Stream] All providers failed for movie query "${query.title || query.tmdbId}":`,
-      attempts.map(a => `${a.provider}=${a.status}${a.reason ? ` (${a.reason})` : ''}`).join(', ')
-    );
-    return null;
-  }
-
-  async getEpisodeStream(query: StreamQuery, opts?: { only?: string[] }): Promise<CachedStream | null> {
-    // ── Cache LRU ───────────────────────────────────────────────────────────
-    const cacheKey = getCacheKey('episode', query.tmdbId, query.season, query.episode, query.isPremium, query.language || 'fr');
-    const cached = streamCache.get(cacheKey);
-    if (cached) {
-      if (!isCachedStreamFresh(cached)) {
-        console.warn(`[StreamCache] Entrée expirée purgée (épisode ${query.tmdbId} S${query.season}E${query.episode}, ${cached.provider}) → nouvelle résolution`);
-        streamCache.delete(cacheKey);
-      } else if (cached.directUrl && /\/(taunt|promo)\//i.test(cached.directUrl)) {
-        streamCache.delete(cacheKey);
-      } else if (!opts?.only || opts.only.includes(cached.provider)) {
-        console.log(`[Stream] Cache hit for episode ${query.tmdbId} S${query.season}E${query.episode} (${cached.provider})`);
-        return cached;
-      }
-    }
-
-    await this.enrichQueryTitles(query);
-
-    const attempts: ProviderAttempt[] = [];
-    let weak: ProviderAttempt | null = null;
-    const activeProviders = await this.filterProviders(query, opts?.only);
-
-    for (const provider of activeProviders) {
-      const attempt = await this.tryProvider(provider, 'episode', query);
-      attempts.push(attempt);
-      console.log(`[Stream] Episode provider "${provider.name}" → ${attempt.status}${attempt.status === 'error' && attempt.reason ? ` (${attempt.reason})` : ''}`);
-      if (attempt.status === 'success') {
-        console.log(
-          `[Stream] Episode stream found via "${provider.name}" after ${attempts.length} attempt(s)`
-        );
-        const result = toCachedStream(attempt);
-        if (!opts?.only) {
-          cacheResult(cacheKey, result);
-        }
-        return result;
-      }
-      if (attempt.status === 'weak') {
-        // VidLink (iframe TMDB) clôt la chaîne et reste le dernier recours :
-        // il remplace un weak antérieur (embed souvent mort), mais ne doit
-        // jamais empêcher un provider direct d'être tenté avant lui. Inutile
-        // aussi de payer le P2P TorrServer (budget 50 s) pour retomber sur la
-        // même iframe.
-        if (attempt.provider === 'vidlink') {
-          weak = attempt;
-          break;
-        }
-        if (!weak) weak = attempt;
-      }
-    }
-
-    if (weak) {
-      console.warn(
-        `[Stream] Aucun provider jouable pour S${query.season}E${query.episode} (tmdb ${query.tmdbId}), dernier recours "${weak.provider}" — cache court`
-      );
-      const result = toCachedStream(weak);
-      streamCache.set(cacheKey, result, { ttl: WEAK_CACHE_TTL });
-      return result;
-    }
-
-    console.error(
-      `[Stream] All providers failed for episode query "${query.title || query.tmdbId}" S${query.season}E${query.episode}:`,
+      `[Stream] All providers failed for ${tag.toLowerCase()} query "${query.title || query.tmdbId}"${type === 'episode' ? ` S${query.season}E${query.episode}` : ''}:`,
       attempts.map(a => `${a.provider}=${a.status}${a.reason ? ` (${a.reason})` : ''}`).join(', ')
     );
     return null;
@@ -384,6 +391,7 @@ export class ProviderManager {
     h.lastFailureTime = Date.now();
     if (h.consecutiveFailures >= CIRCUIT_BREAKER_THRESHOLD) {
       h.cooldownUntil = Date.now() + CIRCUIT_BREAKER_COOLDOWN;
+      setVodCooldown('provider', name, h.cooldownUntil);
       console.warn(
         `[Stream] Circuit breaker opened for "${name}" after ${h.consecutiveFailures} failures, cooling down for ${CIRCUIT_BREAKER_COOLDOWN / 1000}s`
       );
@@ -397,6 +405,7 @@ export class ProviderManager {
       h.consecutiveFailures = 0;
       h.cooldownUntil = 0;
     }
+    setVodCooldown('provider', name, 0);
   }
 
   private async tryProvider(
@@ -425,6 +434,7 @@ export class ProviderManager {
               ? TORRENT_TIMEOUT
               : PROVIDER_TIMEOUT;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
+    const t0 = Date.now();
 
     try {
       const result = await (type === 'movie'
@@ -457,8 +467,18 @@ export class ProviderManager {
         // on enrichit AVANT de figer le résultat en cache, sans bouger les
         // providers — MongoDB reste premier. Un embed dont rien de jouable n'a
         // pu être extrait est marqué 'weak' : la chaîne continue.
-        const { result: enriched, weak } = await this.enrichStreamResult(result, provider.name);
+        const { result: enriched, weak } = await this.enrichStreamResult(
+          result,
+          provider.name,
+          Boolean(query.preferMp4),
+        );
         this.recordSuccess(provider.name);
+        const latencyMs = Date.now() - t0;
+        const hasDirect = Boolean(enriched?.directUrl && !isEmbedOrHtml(enriched.directUrl));
+        recordVodOutcome('provider', provider.name, weak ? 'fail' : hasDirect ? 'direct' : 'embed', {
+          latencyMs,
+          error: weak ? 'embed non résolu' : undefined,
+        });
         return {
           provider: provider.name,
           status: weak ? 'weak' : 'success',
@@ -471,6 +491,10 @@ export class ProviderManager {
         // un « no result », on ne touche pas au circuit breaker, sinon 3 contenus
         // expirés suffisent à priver le provider de toute la chaîne pendant 60 s.
         this.triggerReScrape(query.title || String(query.tmdbId), type, query.episode);
+        recordVodOutcome('provider', provider.name, 'fail', {
+          latencyMs: Date.now() - t0,
+          error: 'validation failed',
+        });
         return {
           provider: provider.name,
           status: 'fail',
@@ -482,6 +506,10 @@ export class ProviderManager {
       const msg = err?.name === 'AbortError'
         ? `timeout (${timeout}ms)`
         : err?.message || 'unknown error';
+      recordVodOutcome('provider', provider.name, 'fail', {
+        latencyMs: Date.now() - t0,
+        error: msg,
+      });
       return {
         provider: provider.name,
         status: 'error',
@@ -505,6 +533,7 @@ export class ProviderManager {
   private async enrichStreamResult(
     result: any,
     providerName: string,
+    preferMp4 = false,
   ): Promise<{ result: any; weak: boolean }> {
     // Le provider a déjà tenté (et raté) la résolution de cet embed : le
     // rejouer ici ne ferait que doubler les timeouts (Vidzy ~10 s).
@@ -512,7 +541,7 @@ export class ProviderManager {
       return { result, weak: true };
     }
 
-    if (result?.directUrl && /\/(taunt|promo)\//i.test(result.directUrl)) {
+    if (result?.directUrl && /\/(taunt|promo|troll)\//i.test(result.directUrl)) {
       delete result.directUrl;
       delete result.directType;
     }
@@ -520,7 +549,7 @@ export class ProviderManager {
 
     try {
       const outcome = await resolveDirectFromEmbed(result.embedUrl, {
-        preferHls: true,
+        preferHls: !preferMp4,
         timeoutMs: ENRICH_TIMEOUT,
       });
 

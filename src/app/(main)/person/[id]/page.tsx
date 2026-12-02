@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import { getPersonDetails } from "@/services/media";
 import { SITE_URL, SITE_NAME, SITE_LOCALE, DEFAULT_OG_IMAGE } from "@/lib/seo";
 import PersonClient from "./person-client";
+import PersonDetailSkeleton from "@/components/PersonDetailSkeleton";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -78,8 +79,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function PersonPage({ params }: Props) {
-  const { id } = await params;
+async function PersonDataLoader({ id }: { id: string }) {
   const person = await getPersonDetails(id).catch(() => null);
 
   const jsonLd = person
@@ -101,26 +101,21 @@ export default async function PersonPage({ params }: Props) {
     : null;
 
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#1F1F1F] text-white select-none pb-24">
-          <div className="w-full h-[55vh] bg-gradient-to-b from-zinc-800 to-[#09090B]" />
-          <div className="w-full px-4 sm:px-8 md:px-12 lg:px-16 py-10 space-y-6">
-            <div className="h-10 w-64 rounded-xl skeleton-loading" />
-            <div className="h-4 w-96 max-w-full rounded-lg skeleton-loading" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} className="aspect-[2/3] rounded-2xl skeleton-loading" />
-              ))}
-            </div>
-          </div>
-        </div>
-      }
-    >
+    <>
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       )}
       <PersonClient id={id} initialPerson={person} />
+    </>
+  );
+}
+
+export default async function PersonPage({ params }: Props) {
+  const { id } = await params;
+
+  return (
+    <Suspense fallback={<PersonDetailSkeleton />}>
+      <PersonDataLoader id={id} />
     </Suspense>
   );
 }

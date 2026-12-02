@@ -21,7 +21,7 @@ const NAV_GROUPS = [
   { label: 'Vue générale', items: [['/admin', 'Dashboard', DashboardOutlined]] },
   { label: 'Gestion', items: [['/admin/transactions', 'Transactions', DollarOutlined], ['/admin/users', 'Utilisateurs', TeamOutlined], ['/admin/subscriptions', 'Abonnements', UserOutlined], ['/admin/analytics', 'Fréquentation', BarChartOutlined], ['/admin/notifications', 'Notifications', BellOutlined]] },
   { label: 'Catalogue', items: [['/admin/movies', 'Films', VideoCameraOutlined], ['/admin/series', 'Séries', PlaySquareOutlined], ['/admin/animes', 'Animes', PlaySquareOutlined], ['/admin/add-media', 'Ajouter un média', PlusOutlined], ['/admin/tmdb', 'Liaison TMDB', AppstoreOutlined], ['/admin/catalogue', 'Catalogue à lier', LinkOutlined], ['/admin/affiches', 'Studio éditorial', RobotOutlined], ['/admin/requests', 'Demandes utilisateurs', ThunderboltOutlined]] },
-  { label: 'Exploitation', items: [['/admin/uqload', 'Hébergement vidéo', PlaySquareOutlined], ['/admin/dead-links', 'Liens à réparer', BugOutlined], ['/admin/liens', 'Liens convertis', LinkOutlined], ['/admin/maintenance-liens', 'Vérification des liens', FileSearchOutlined], ['/admin/scrapper', 'Scraper', RobotOutlined], ['/admin/cron', 'Tâches planifiées', SettingOutlined], ['/admin/live', 'Live TV', PlaySquareOutlined]] },
+  { label: 'Exploitation', items: [['/admin/providers', 'Santé providers', ThunderboltOutlined], ['/admin/uqload', 'Hébergement vidéo', PlaySquareOutlined], ['/admin/dead-links', 'Liens à réparer', BugOutlined], ['/admin/liens', 'Liens convertis', LinkOutlined], ['/admin/maintenance-liens', 'Vérification des liens', FileSearchOutlined], ['/admin/scrapper', 'Scraper', RobotOutlined], ['/admin/cron', 'Tâches planifiées', SettingOutlined], ['/admin/live', 'Live TV', PlaySquareOutlined]] },
   { label: 'Système', items: [['/admin/settings', 'Paramètres', SettingOutlined]] },
 ] as const;
 
@@ -31,7 +31,7 @@ const NAV_LINKS = ([
   ['/admin/notifications', 'Notifications push'], ['/admin/movies', 'Films'], ['/admin/series', 'Séries'],
   ['/admin/animes', 'Animes'], ['/admin/add-media', 'Ajouter un média'], ['/admin/tmdb', 'Liaison TMDB'],
   ['/admin/catalogue', 'Catalogue à lier'], ['/admin/affiches', 'Assistant affiches'],
-  ['/admin/requests', 'Demandes utilisateurs'], ['/admin/uqload', 'Hébergement vidéo'],
+  ['/admin/requests', 'Demandes utilisateurs'], ['/admin/providers', 'Santé providers'], ['/admin/uqload', 'Hébergement vidéo'],
   ['/admin/dead-links', 'Liens à réparer'], ['/admin/liens', 'Liens convertis'],
   ['/admin/maintenance-liens', 'Vérification des liens'], ['/admin/scrapper', 'Scraper'],
   ['/admin/cron', 'Tâches planifiées'], ['/admin/live', 'Live TV'], ['/admin/settings', 'Paramètres'],

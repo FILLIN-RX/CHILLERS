@@ -70,9 +70,7 @@ function MovieCard({
     getServerHoverCapability,
   );
 
-  // ── Pre-calculated URLs for Instant Prefetching (Vercel bundle-preload rule) ──
-  const typeParam = item.type === "series" || item.type === "anime" ? "tv" : "movie";
-  const watchUrl = `/watch/${item.id}?type=${typeParam}`;
+  // ── Pre-calculated URL for Instant Prefetching (Vercel bundle-preload rule) ──
   const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
   const openSource = useCallback(() => {
     if (item.sourceUrl && typeof window !== "undefined") {
@@ -89,7 +87,6 @@ function MovieCard({
       // Instant Next.js route prefetching on hover for 0ms navigation latency
       try {
         if (item.sourceUrl) return;
-        router.prefetch(watchUrl);
         router.prefetch(detailsUrl);
       } catch {}
       // Préchauffe aussi le cache de données : au clic, la fiche s'affiche
@@ -103,7 +100,7 @@ function MovieCard({
         })
         .catch(() => {});
     },
-    [canHover, router, watchUrl, detailsUrl, queryClient, item.id, item.type, item.sourceUrl]
+    [canHover, router, detailsUrl, queryClient, item.id, item.type, item.sourceUrl]
   );
 
   const handlePointerLeave = useCallback(() => {

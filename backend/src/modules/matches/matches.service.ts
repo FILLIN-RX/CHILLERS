@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { LRUCache } from 'lru-cache';
-import { getSportsMatches, resolveSportsFlux, warmupMatchChannels, findSportsMatchByTeams } from '../sports/sports.service';
+import { getSportsMatches, resolveSportsFlux, warmupMatchChannels, findSportsMatchByTeams, type SportsMatch } from '../sports/sports.service';
 import { MULTI_SERVER_ENABLED, getRegisteredChannels } from '../sports/match-channels.registry';
+import { isSameFixture, fixtureScore } from '../sports/utils/fixture-match';
 import {
   SportMatch,
   MatchStatus,
@@ -1137,135 +1138,131 @@ export class MatchesService {
   }
 
   /**
-   * Résout automatiquement le flux vidéo en direct d'un match (Option A : LiveBall, Kora, Streamiz...)
-   * Fait correspondre le match ESPN avec les agrégateurs de flux vidéo.
+   * Résout automatiquement le flux vidéo en direct d'un match (LiveBall, Kora, Kooorah, YallaPro, Streamiz)
+   * Fait correspondre le match ESPN avec les agrégateurs de flux vidéo via le comparateur unifié.
    */
-  async getMatchStream(id: string): Promise<any | null> {
+  async getMatchStream(id: string, forceRefresh = false): Promise<any | null> {
     const cacheKey = `match_stream_${id}`;
-    const cached = STREAM_CACHE.get(cacheKey);
-    if (cached && Date.now() - cached.ts < 30_000) {
-      return cached.data;
+    if (!forceRefresh) {
+      const cached = STREAM_CACHE.get(cacheKey);
+      if (cached) return cached;
+    } else {
+      STREAM_CACHE.delete(cacheKey);
     }
 
-    try {
-      const match = await this.getMatchById(id);
-      if (!match) return null;
+    const inflightKey = `${id}:${forceRefresh ? 'force' : 'norm'}`;
+    const pending = STREAM_INFLIGHT.get(inflightKey);
+    if (pending) return pending;
 
-      const sportsMatches = await getSportsMatches();
-      let matched = sportsMatches.find((sm) =>
-        areTeamsMatching(match.homeTeam.name, match.awayTeam.name, sm.home, sm.away)
-      );
+    const promise = (async () => {
+      try {
+        const match = await this.getMatchById(id);
+        if (!match) return null;
 
-      // La représentante dédupliquée peut rater l'affiche (graphies opposées) :
-      // on cherche alors contre tous les jumeaux de chaque source.
-      if (!matched) {
-        matched = await findSportsMatchByTeams(match.homeTeam.name, match.awayTeam.name).catch(() => null) ?? undefined;
-      }
+        const espnTs = Date.parse(match.startTime);
+        const target = {
+          home: match.homeTeam.name,
+          away: match.awayTeam.name,
+          startTs: Number.isFinite(espnTs) ? Math.floor(espnTs / 1000) : undefined,
+        } as any;
 
-      if (!matched) return null;
+        const sportsMatches = await getSportsMatches();
+        const directHits = sportsMatches.filter((sm) => isSameFixture(target, sm));
+        let matched: SportsMatch | undefined = directHits.sort(
+          (a, b) =>
+            fixtureScore(target, b) + (b.status === 'live' ? 0.15 : 0) -
+            (fixtureScore(target, a) + (a.status === 'live' ? 0.15 : 0)),
+        )[0];
 
-      const flux = await resolveSportsFlux(matched);
-      if (!flux) return null;
-
-      // Le registre (peuplé par une agrégation antérieure) sert les autres
-      // serveurs instantanément ; sinon l'agrégation démarre en arrière-plan et
-      // le prochain appel proposera toute la liste du match.
-      let servers = flux.stream.servers;
-      if (MULTI_SERVER_ENABLED) {
-        const registered = getRegisteredChannels(matched.id);
-        if (registered && registered.servers.length > servers.length) {
-          servers = registered.servers;
-        } else {
-          warmupMatchChannels(matched);
+        // La représentante dédupliquée peut rater l'affiche (graphies opposées) :
+        // on cherche alors contre tous les jumeaux de chaque source.
+        if (!matched) {
+          matched = (await findSportsMatchByTeams(match.homeTeam.name, match.awayTeam.name).catch(() => null)) ?? undefined;
         }
+
+        if (!matched) return null;
+
+        // Préserve le statut live ESPN même si le provider a un léger retard d'horloge.
+        const effectiveTarget = match.status === 'live' && matched.status !== 'live'
+          ? { ...matched, status: 'live' as const }
+          : matched;
+
+        const flux = await resolveSportsFlux(effectiveTarget, forceRefresh);
+        if (!flux) return null;
+
+        let servers = flux.stream.servers;
+        if (MULTI_SERVER_ENABLED) {
+          const registered = getRegisteredChannels(matched.id);
+          if (registered && registered.servers.length > servers.length) {
+            servers = registered.servers;
+          } else {
+            warmupMatchChannels(effectiveTarget);
+          }
+        }
+
+        const serializedServers = [...servers]
+          .sort((a, b) => {
+            const typeDiff = (a.type === 'hls' ? 0 : 1) - (b.type === 'hls' ? 0 : 1);
+            if (typeDiff !== 0) return typeDiff;
+            return (b.score ?? 0) - (a.score ?? 0);
+          })
+          .map((s) => {
+            const serverType = (s.type || flux.stream.type) as 'hls' | 'iframe';
+            const provider = s.external ? undefined : s.source ?? flux.source;
+            const serverSourceId = s.external ? undefined : s.sourceId ?? flux.sourceId;
+            return {
+              name: s.name?.trim() || (s.source ?? flux.source).toUpperCase(),
+              url: s.url,
+              type: serverType,
+              relayUrl:
+                !s.external && serverType === 'hls' && provider && serverSourceId
+                  ? `/api/sports/match/${provider}/${encodeURIComponent(serverSourceId)}/hls/playlist.m3u8`
+                  : undefined,
+              referer: s.referer,
+              provider,
+              sourceId: serverSourceId,
+              external: s.external,
+              score: s.score,
+            };
+          });
+
+        const primary = serializedServers[0];
+        const primaryType = primary?.type ?? flux.stream.type;
+        const primaryDirectUrl = primary?.url ?? flux.stream.url;
+        const primaryRelayUrl = primary
+          ? primary.relayUrl
+          : flux.stream.type === 'hls' && flux.stream.servers[0]?.external !== true
+            ? `/api/sports/match/${flux.source}/${encodeURIComponent(flux.sourceId)}/hls/playlist.m3u8`
+            : undefined;
+
+        const result = {
+          matchId: id,
+          matchedId: matched.id,
+          source: primary?.provider ?? flux.source,
+          sourceId: primary?.sourceId ?? flux.sourceId,
+          url: primaryRelayUrl ?? primaryDirectUrl,
+          directUrl: primaryDirectUrl,
+          type: primaryType,
+          relayUrl: primaryRelayUrl,
+          servers: serializedServers,
+        };
+
+        STREAM_CACHE.set(cacheKey, result);
+        return result;
+      } catch (err) {
+        console.warn(`[MatchesService] Erreur résolution flux match ${id}:`, err);
+        return null;
       }
+    })().finally(() => {
+      if (STREAM_INFLIGHT.get(inflightKey) === promise) STREAM_INFLIGHT.delete(inflightKey);
+    });
 
-      // Relay HLS same-origin : le player consomme notre backend (referer et IP
-      // côté serveur), pas le CDN distant. Disponible pour toutes les sources.
-      const primaryIsExternal = flux.stream.servers[0]?.external === true;
-      const relayUrl =
-        flux.stream.type === 'hls' && !primaryIsExternal
-          ? `/api/sports/match/${flux.source}/${encodeURIComponent(flux.sourceId)}/hls/playlist.m3u8`
-          : undefined;
-
-      const result = {
-        matchId: id,
-        source: flux.source,
-        sourceId: flux.sourceId,
-        url: relayUrl ?? flux.stream.url,
-        directUrl: flux.stream.url,
-        type: flux.stream.type,
-        relayUrl,
-        servers: servers.map((s) => ({
-          // Un serveur peut venir d'un jumeau du match : on garde son nom de
-          // canal, et à défaut celui de sa source (et son relay).
-          name: s.name?.trim() || (s.source ?? flux.source).toUpperCase(),
-          url: s.url,
-          type: (s.type || flux.stream.type) as 'hls' | 'iframe',
-          relayUrl:
-            !s.external && (s.type || flux.stream.type) === 'hls' && s.source && s.sourceId
-              ? `/api/sports/match/${s.source ?? flux.source}/${encodeURIComponent(s.sourceId ?? flux.sourceId)}/hls/playlist.m3u8`
-              : undefined,
-          referer: s.referer,
-          provider: s.external ? undefined : s.source ?? flux.source,
-          sourceId: s.external ? undefined : s.sourceId ?? flux.sourceId,
-          external: s.external,
-        })),
-      };
-
-      STREAM_CACHE.set(cacheKey, { ts: Date.now(), data: result });
-      return result;
-    } catch (err) {
-      console.warn(`[MatchesService] Erreur résolution flux match ${id}:`, err);
-      return null;
-    }
+    STREAM_INFLIGHT.set(inflightKey, promise);
+    return promise;
   }
 }
 
-const STREAM_CACHE = new Map<string, { ts: number; data: any }>();
-
-function normalizeTeam(name?: string): string {
-  if (!name) return '';
-  let s = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  s = s.replace(/\bparis\s+saint[- ]germain\b/g, 'psg');
-  s = s.replace(/\bmanchester\s+city\b/g, 'mancity');
-  s = s.replace(/\bmanchester\s+united\b/g, 'manunited');
-  s = s.replace(/\bman\s+utd\b/g, 'manunited');
-  s = s.replace(/\bman\s+city\b/g, 'mancity');
-  s = s.replace(/\batletico\s+madrid\b/g, 'atleticomadrid');
-  s = s.replace(/\breal\s+madrid\b/g, 'realmadrid');
-  s = s.replace(/\bbayern\s+munich\b/g, 'bayernmunich');
-  s = s.replace(/\bbayern\s+münchen\b/g, 'bayernmunich');
-  s = s.replace(/\bborussia\s+dortmund\b/g, 'dortmund');
-  s = s.replace(/\bbvb\b/g, 'dortmund');
-  s = s.replace(/\bspurs\b/g, 'tottenham');
-  s = s.replace(/\bwolves\b/g, 'wolverhampton');
-  s = s.replace(/\bbarca\b/g, 'barcelona');
-  s = s.replace(/\binter\s+milan\b/g, 'inter');
-  s = s.replace(/\bac\s+milan\b/g, 'milan');
-  s = s.replace(/\bolympique\s+de\s+marseille\b/g, 'marseille');
-  s = s.replace(/\bolympique\s+lyonnais\b/g, 'lyon');
-  s = s.replace(/\b(fc|cf|sc|ac|as|rc|us|afc|ssc|cd|club|de|united|city|hotspur|sporting)\b/g, '');
-  s = s.replace(/[^a-z0-9]/g, '');
-  return s.trim();
-}
-
-function areTeamsMatching(h1?: string, a1?: string, h2?: string, a2?: string): boolean {
-  const normH1 = normalizeTeam(h1);
-  const normA1 = normalizeTeam(a1);
-  const normH2 = normalizeTeam(h2);
-  const normA2 = normalizeTeam(a2);
-  if (!normH1 || !normH2) return false;
-
-  const directMatch =
-    (normH1.includes(normH2) || normH2.includes(normH1)) &&
-    (!normA1 || !normA2 || normA1.includes(normA2) || normA2.includes(normA1));
-
-  const invertedMatch =
-    (normH1.includes(normA2) || normA2.includes(normH1)) &&
-    (!normA1 || !normH2 || normA1.includes(normH2) || normH2.includes(normA1));
-
-  return directMatch || invertedMatch;
-}
+const STREAM_CACHE = new LRUCache<string, any>({ max: 200, ttl: 30_000 });
+const STREAM_INFLIGHT = new Map<string, Promise<any | null>>();
 
 export const matchesService = new MatchesService();

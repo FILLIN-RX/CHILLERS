@@ -9,7 +9,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { useHydrated } from "@/hooks/useHydrated";
 import Button from "@/components/Button";
 import { ChristmasGarland } from "@/components/christmas/ChristmasEffects";
-import { getMediaTrailerUrl, getMediaLogo } from "@/app/api";
+import { getMediaTrailerUrl, getMediaLogo } from "@/services/media";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { userService } from "@/services/user";
 
@@ -222,13 +222,49 @@ export default function HeroCarousel({
   if (!slides || slides.length === 0) {
     if (!timedOut) {
       return (
-        <section className="relative w-full h-[70vh] sm:h-[80vh] lg:h-[88vh] bg-zinc-950 flex items-center justify-center">
-          <div className="absolute inset-0 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 animate-pulse" />
-          <div className="z-10 flex flex-col items-center gap-4">
-            <div className="h-12 w-12 border-4 border-zinc-700 border-t-brand-primary rounded-full animate-spin" />
-            <p className="text-zinc-500 font-bold tracking-widest uppercase text-sm animate-pulse">
-              {_("hero.loading")}
-            </p>
+        <section
+          aria-busy="true"
+          aria-label={_("hero.loading")}
+          className="relative w-full h-[70vh] sm:h-[80vh] lg:h-[88vh] overflow-hidden bg-black select-none"
+        >
+          <div className="absolute inset-0 skeleton-loading" aria-hidden="true" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/40 to-transparent pointer-events-none z-[2]" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/30 to-transparent pointer-events-none z-[2]" />
+          <div className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-black/80 via-black/20 to-transparent pointer-events-none z-[2]" />
+
+          {/* Play Button Skeleton (Desktop) */}
+          <div className="absolute top-1/2 right-[5%] sm:right-[10%] md:right-[15%] -translate-y-1/2 z-20 hidden sm:block">
+            <div className="flex h-14 w-14 sm:h-20 sm:w-20 md:h-24 md:w-24 items-center justify-center rounded-full bg-brand-primary/20 border border-brand-primary/40 backdrop-blur-sm animate-pulse">
+              <div className="h-10 w-10 sm:h-14 sm:w-14 md:h-16 md:w-16 rounded-full bg-brand-primary/50" />
+            </div>
+          </div>
+
+          {/* Slide Content Frame Skeleton */}
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-end px-4 pb-16 sm:items-stretch sm:px-8 sm:pb-20 md:px-12 lg:px-[4%] lg:pb-24">
+            <div className="max-w-3xl space-y-3 md:space-y-5 w-full">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start sm:gap-3">
+                <div className="h-5 w-20 rounded bg-brand-primary/30 animate-pulse" />
+                <div className="h-4 w-12 rounded bg-zinc-700/60 animate-pulse" />
+                <div className="h-4 w-14 rounded bg-zinc-700/60 animate-pulse" />
+                <div className="h-4 w-12 rounded bg-amber-400/30 animate-pulse" />
+              </div>
+              <div className="space-y-2 mx-auto sm:mx-0">
+                <div className="h-8 sm:h-12 md:h-14 w-3/4 max-w-xl rounded-xl bg-zinc-700/60 animate-pulse mx-auto sm:mx-0" />
+              </div>
+              <div className="hidden sm:block space-y-2 max-w-2xl">
+                <div className="h-4 w-full rounded bg-zinc-800/80 animate-pulse" />
+                <div className="h-4 w-4/5 rounded bg-zinc-800/60 animate-pulse" />
+              </div>
+              <div className="hidden sm:flex gap-1.5 pt-0.5">
+                <div className="h-6 w-16 rounded-full bg-black/40 border border-white/10" />
+                <div className="h-6 w-20 rounded-full bg-black/40 border border-white/10" />
+                <div className="h-6 w-14 rounded-full bg-black/40 border border-white/10" />
+              </div>
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-4 pt-1 sm:pt-2">
+                <div className="h-11 sm:h-12 w-36 sm:w-40 rounded-xl bg-brand-primary/70 animate-pulse" />
+                <div className="hidden sm:block h-12 w-12 rounded-full bg-black/50 border border-white/15 animate-pulse" />
+              </div>
+            </div>
           </div>
         </section>
       );

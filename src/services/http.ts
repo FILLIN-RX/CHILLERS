@@ -60,6 +60,9 @@ export interface HttpJsonOptions {
   antiBot?: boolean;
   body?: unknown;
   headers?: Record<string, string>;
+  /** Next.js server-side Data Cache options (ignored in browser). */
+  next?: { revalidate?: number | false; tags?: string[] };
+  cache?: RequestCache;
 }
 
 function buildUrl(path: string, query?: HttpJsonOptions["query"]): string {
@@ -120,6 +123,7 @@ export async function httpJson<T>(path: string, options: HttpJsonOptions = {}): 
       : {};
 
   try {
+    const isServer = typeof window === "undefined";
     const res = await fetch(url, {
       method: options.method ?? "GET",
       headers: {
@@ -131,6 +135,8 @@ export async function httpJson<T>(path: string, options: HttpJsonOptions = {}): 
       } as Record<string, string>,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: ctrl.signal,
+      ...(isServer && options.next ? { next: options.next } : {}),
+      ...(options.cache ? { cache: options.cache } : {}),
     });
 
     if (!res.ok) {

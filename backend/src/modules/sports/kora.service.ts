@@ -41,6 +41,8 @@ const NATIVE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 const KORA_AES_KEY = Buffer.from('vqW3n/yB1R+GwSPc4kJs2dCkV7kRmXaNy3lQ/3XkHJI=', 'base64');
 
 const MATCH_CACHE = new LRUCache<string, SportsMatch[]>({ max: 10, ttl: 60_000 });
+let LAST_GOOD_KORA: { ts: number; data: SportsMatch[] } | null = null;
+const LAST_GOOD_TTL_MS = 5 * 60_000;
 const STREAM_CACHE = new LRUCache<string, ResolvedSportsStream>({ max: 60, ttl: 5 * 60_000 });
 
 /**
@@ -132,10 +134,16 @@ export async function getKoraMatches(): Promise<SportsMatch[]> {
     const data = await koraGet('api/v1/matches?lang=en');
     const raw: any[] = Array.isArray(data?.matches) ? data.matches : [];
     const list: SportsMatch[] = raw.map(mapMatch);
-    MATCH_CACHE.set('all', list);
+    if (list.length > 0) {
+      MATCH_CACHE.set('all', list);
+      LAST_GOOD_KORA = { ts: Date.now(), data: list };
+    }
     return list;
   } catch (err: any) {
     console.warn('[kora] liste des matchs indisponible:', err?.message);
+    if (LAST_GOOD_KORA && Date.now() - LAST_GOOD_KORA.ts < LAST_GOOD_TTL_MS) {
+      return LAST_GOOD_KORA.data;
+    }
     return [];
   }
 }
