@@ -253,6 +253,49 @@ Once validated, replace all `MovieCard` instances across:
 
 After production validation, optionally remove `MovieCard.tsx` or keep it for A/B testing.
 
+## Build Requirements
+
+### Production Builds
+
+**Important**: Due to Turbopack's handling of Lit source maps, production builds must use webpack:
+
+```bash
+npm run build:webpack
+```
+
+Or use the standard build command with the webpack flag:
+
+```bash
+npm run build -- --webpack
+```
+
+### CI/CD Configuration
+
+Ensure your deployment pipeline uses the webpack flag:
+
+**Vercel** (`vercel.json`):
+```json
+{
+  "buildCommand": "npm run build:webpack"
+}
+```
+
+**GitHub Actions**:
+```yaml
+- name: Build
+  run: npm run build:webpack
+```
+
+**Other platforms**: Update your build command to use `npm run build:webpack` instead of `npm run build`.
+
+### Development
+
+Development mode works with either webpack or Turbopack:
+
+```bash
+npm run dev
+```
+
 ## Browser Support
 
 | Browser | Version | Support |

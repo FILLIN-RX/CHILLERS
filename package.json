@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "NODE_OPTIONS='--max-http-header-size=65536' next dev",
     "build": "next build",
+    "build:webpack": "next build --webpack",
     "build:cf": "next build && opennextjs-cloudflare build",
     "build:cf:r2": "next build && ENABLE_R2_CACHE=true opennextjs-cloudflare build --config wrangler.r2.toml",
     "preview:cf": "next build && opennextjs-cloudflare build && opennextjs-cloudflare preview",

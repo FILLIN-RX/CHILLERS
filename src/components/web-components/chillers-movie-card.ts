@@ -6,8 +6,8 @@ export class ChillersMovieCard extends LitElement {
   @property() title = '';
   @property({ attribute: 'poster-url' }) posterUrl?: string;
   @property({ attribute: 'backdrop-url' }) backdropUrl?: string;
-  @property({ type: Number }) rating?: number;
-  @property() year?: number | string;
+  @property({ type: Number, attribute: 'rating' }) rating?: number;
+  @property({ attribute: 'year' }) year?: number | string;
   @property() type?: 'FILM' | 'SÉRIE' | 'ANIME';
   @property({ attribute: 'details-url' }) detailsUrl?: string;
   @property() variant: 'poster' | 'landscape' = 'poster';

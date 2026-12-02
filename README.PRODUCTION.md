@@ -147,7 +147,7 @@ CORS_ORIGIN=https://your-frontend-domain.com
 ```bash
 # Frontend
 npm run lint
-npm run build
+npm run build:webpack  # Note: Use webpack for Lit Web Components
 
 # Backend
 cd backend
@@ -155,6 +155,8 @@ npm run lint
 npm run build
 npm run test
 ```
+
+**Important**: Production builds must use `npm run build:webpack` instead of `npm run build` due to Lit Web Components requiring webpack for proper source map handling. See `WEB_COMPONENTS.md` for details.
 
 ### Manual Testing Checklist
 - [ ] Can you log in to the admin panel?

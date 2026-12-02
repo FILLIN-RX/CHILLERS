@@ -1,13 +1,19 @@
-let registered = false;
+let registrationPromise: Promise<void> | null = null;
 
 export function registerChillersWebComponents() {
-  if (typeof window === 'undefined' || registered) return;
-  registered = true;
-  import('./chillers-movie-card').then(({ ChillersMovieCard }) => {
-    if (!customElements.get('chillers-movie-card')) {
-      customElements.define('chillers-movie-card', ChillersMovieCard);
-    }
-  }).catch(err => {
-    console.error('Failed to register chillers-movie-card:', err);
-  });
+  if (typeof window === 'undefined') return;
+  if (registrationPromise) return registrationPromise;
+  
+  registrationPromise = import('./chillers-movie-card')
+    .then(({ ChillersMovieCard }) => {
+      if (!customElements.get('chillers-movie-card')) {
+        customElements.define('chillers-movie-card', ChillersMovieCard);
+      }
+    })
+    .catch(err => {
+      console.error('Failed to register chillers-movie-card:', err);
+      registrationPromise = null; // Allow retry on failure
+    });
+  
+  return registrationPromise;
 }
