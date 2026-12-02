@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
       'gsap',
     ],
   },
+  turbopack: {},
   images: {
     loader: 'custom',
     loaderFile: './src/lib/image-loader.ts',
