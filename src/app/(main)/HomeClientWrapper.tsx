@@ -346,7 +346,9 @@ export default function HomeClientWrapper({
     push(_("home.trending"), trendingAll, "primary", "poster");
     push("Nouveautés", newReleases, "primary", "poster");
     push(_("home.popularSeries"), resolvedPopularSeries, "primary", "poster");
-    push(_("home.animeCollection"), resolvedAnimeCollection, "secondary", "poster");
+    // Filter out promotional cards (like "Propulsée par Anime Kai")
+    const animeWithoutPromo = resolvedAnimeCollection.filter(item => !item.sourceProvider || item.sourceProvider === "Black");
+    push(_("home.animeCollection"), animeWithoutPromo, "secondary", "poster");
 
     return rows;
   }, [trendingAll, newReleases, resolvedPopularSeries, resolvedAnimeCollection, _]);

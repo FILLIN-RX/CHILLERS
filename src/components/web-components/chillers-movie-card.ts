@@ -372,12 +372,6 @@ export class ChillersMovieCard extends LitElement {
       padding: 1.5rem 0.625rem 0.625rem;
     }
 
-    @media (min-width: 768px) {
-      .mobile-title {
-        display: none;
-      }
-    }
-
     .mobile-title h3 {
       font-size: 11px;
       font-weight: 700;
