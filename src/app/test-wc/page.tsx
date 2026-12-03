@@ -131,7 +131,7 @@ const MOCK_SPORTS_MATCHES = [
     status: 'upcoming' as const,
     competitionName: 'La Liga',
     competitionLogo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/15.png',
-    startTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(), // 3 hours from now
+    startTime: '2026-12-03T18:00:00.000Z', // Fixed time for hydration
     matchUrl: '/live/sp/match-002',
   },
   {
@@ -280,12 +280,28 @@ function PerformancePanel() {
 }
 
 function ReactRenderCounter() {
-  const renderCount = useRef(0);
-  renderCount.current++;
+  const renderCountRef = useRef(0);
+  const [mounted, setMounted] = useState(false);
+
+  // Increment on every render
+  renderCountRef.current++;
+  
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // During SSR and before hydration, show placeholder
+  if (!mounted) {
+    return (
+      <div className="text-sm text-zinc-400 mb-2">
+        Component renders: 0
+      </div>
+    );
+  }
 
   return (
     <div className="text-sm text-zinc-400 mb-2">
-      Component renders: {renderCount.current}
+      Component renders: {renderCountRef.current}
     </div>
   );
 }

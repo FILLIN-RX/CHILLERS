@@ -474,7 +474,8 @@ export default function HomeClientWrapper({
                   festive={true}
                   accentColor="primary"
                   seeAllHref="/christmas"
-                  seeAllText="Voir tout"
+                  seeAllText="Idées ce soir 🎁"
+                  christmasTheme={true}
                 >
                   {christmasMovies.slice(0, 10).map((item) => (
                     <MovieCard

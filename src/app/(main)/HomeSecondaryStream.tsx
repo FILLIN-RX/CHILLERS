@@ -9,6 +9,7 @@ import {
   getBoxOfficeMovies,
   getNewAnime,
   getPopularTVPage,
+  getChristmasMovies,
 } from "@/services/media";
 import HomeSecondaryClientRows from "./HomeSecondaryClientRows";
 import { trimRowItems } from "./homeMedia";
@@ -44,6 +45,7 @@ const getCachedSecondaryRows = unstable_cache(
       boxOffice,
       newAnime,
       tvForYouPage,
+      christmasMovies,
     ] = await Promise.all([
       settleWithin(getAfricanMovies(1).catch(() => []), []),
       settleWithin(getAfricanTV(1).catch(() => []), []),
@@ -55,6 +57,7 @@ const getCachedSecondaryRows = unstable_cache(
       settleWithin(getBoxOfficeMovies(1).catch(() => []), []),
       settleWithin(getNewAnime(1).catch(() => []), []),
       settleWithin(getPopularTVPage(2).catch(() => ({ results: [], totalPages: 1 })), { results: [], totalPages: 1 }),
+      settleWithin(getChristmasMovies(1).catch(() => []), []),
     ]);
 
     return {
@@ -68,6 +71,7 @@ const getCachedSecondaryRows = unstable_cache(
       boxOffice: trimRowItems(boxOffice),
       newAnime: trimRowItems(newAnime),
       tvForYou: trimRowItems(tvForYouPage.results || []),
+      christmasMovies: trimRowItems(christmasMovies || []),
     };
   },
   ["home-secondary-rows"],
@@ -97,6 +101,7 @@ export default async function HomeSecondaryStream() {
         barbieMovies={[]}
         realityShows={[]}
         allTimeFavorites={[]}
+        christmasMovies={data.christmasMovies}
       />
     </div>
   );

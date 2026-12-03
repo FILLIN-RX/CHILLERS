@@ -17,6 +17,8 @@ declare module 'react' {
         'details-url'?: string;
         variant?: string;
         badge?: string;
+        'is-trending'?: boolean;
+        'source-provider'?: string;
         class?: string;
       };
       'chillers-continue-card': React.DetailedHTMLProps<

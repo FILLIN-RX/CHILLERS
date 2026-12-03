@@ -1,9 +1,21 @@
 export async function loadChillersWebComponents(): Promise<void> {
   if (typeof window === 'undefined') return;
-  const { registerChillersWebComponents } = await import(
-    '@/components/web-components/register'
-  );
-  registerChillersWebComponents();
+  const { 
+    registerChillersWebComponents,
+    registerChillersContinueCard,
+    registerChillersVideoPlayer,
+    registerChillersSportsMatch,
+    registerChillersTop10Card 
+  } = await import('@/components/web-components/register');
+  
+  // Register all components in parallel
+  await Promise.all([
+    registerChillersWebComponents(),
+    registerChillersContinueCard(),
+    registerChillersVideoPlayer(),
+    registerChillersSportsMatch(),
+    registerChillersTop10Card()
+  ]);
 }
 
 export function preloadOnIdle(): void {

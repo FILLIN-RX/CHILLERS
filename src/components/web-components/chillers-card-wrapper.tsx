@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import type { ChillersMovieCardProps } from './types';
 import { registerChillersWebComponents } from './register';
 
@@ -24,30 +24,31 @@ export default function ChillersCardWrapper({
     registerChillersWebComponents();
   }, []);
 
+  // Stabilize event handlers with useCallback
+  const stableOnPlay = useCallback((e: Event) => {
+    if (onPlay) {
+      onPlay((e as CustomEvent).detail);
+    }
+  }, [onPlay]);
+
+  const stableOnDetails = useCallback((e: Event) => {
+    if (onDetails) {
+      onDetails((e as CustomEvent).detail);
+    }
+  }, [onDetails]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    const handlePlay = (e: Event) => {
-      if (onPlay) {
-        onPlay((e as CustomEvent).detail);
-      }
-    };
-
-    const handleDetails = (e: Event) => {
-      if (onDetails) {
-        onDetails((e as CustomEvent).detail);
-      }
-    };
-
-    el.addEventListener('chillers-play', handlePlay);
-    el.addEventListener('chillers-details', handleDetails);
+    el.addEventListener('chillers-play', stableOnPlay);
+    el.addEventListener('chillers-details', stableOnDetails);
 
     return () => {
-      el.removeEventListener('chillers-play', handlePlay);
-      el.removeEventListener('chillers-details', handleDetails);
+      el.removeEventListener('chillers-play', stableOnPlay);
+      el.removeEventListener('chillers-details', stableOnDetails);
     };
-  }, [onPlay, onDetails]);
+  }, [stableOnPlay, stableOnDetails]);
 
   return (
     <chillers-movie-card
@@ -63,6 +64,8 @@ export default function ChillersCardWrapper({
       details-url={props.detailsUrl}
       variant={props.variant || 'poster'}
       badge={props.badge}
+      is-trending={props.isTrending}
+      source-provider={props.sourceProvider}
     />
   );
 }

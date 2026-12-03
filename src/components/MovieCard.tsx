@@ -457,7 +457,7 @@ function MovieCard({
 
         {/* Center Quick Play Spring Button on hover */}
         <div
-          className={`absolute inset-0 m-auto w-11 h-11 rounded-full bg-white/95 text-black flex items-center justify-center shadow-[0_8px_25px_rgba(0,0,0,0.6)] z-20 backdrop-blur-md max-md:hidden pointer-events-none transition-all duration-200 ${isHovered ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}
+          className={`absolute inset-0 m-auto w-11 h-11 rounded-full bg-white/95 text-black flex items-center justify-center ring-1 ring-sky-200/50 shadow-[0_8px_25px_rgba(0,0,0,0.6),0_0_18px_rgba(224,242,254,0.28)] z-20 backdrop-blur-md max-md:hidden pointer-events-none transition-all duration-200 ${isHovered ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}
         >
           <Play className="w-4 h-4 fill-black translate-x-0.5" />
         </div>

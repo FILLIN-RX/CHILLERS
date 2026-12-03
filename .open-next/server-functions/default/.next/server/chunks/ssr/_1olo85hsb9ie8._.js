@@ -1,0 +1,3 @@
+module.exports=[33354,(a,b,c)=>{"use strict";c._=function(a){return a&&a.__esModule?a:{default:a}}},92405,a=>{"use strict";var b=a.i(87924),c=a.i(19721),d=a.i(50944);let e=(0,c.default)(async()=>{},{loadableGenerated:{modules:[53702]},ssr:!1});a.s(["default",0,function(){let a=(0,d.useRouter)();return(0,b.jsx)(e,{isOpen:!0,onClose:()=>a.back(),onOpenDetails:()=>a.back()})}])}];
+
+//# sourceMappingURL=_1olo85hsb9ie8._.js.map

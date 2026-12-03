@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import type { ChillersVideoPlayerProps } from '../types';
 import { registerChillersVideoPlayer } from '../register';
 
@@ -28,54 +28,55 @@ export default function ChillersVideoPlayerWrapper({
     registerChillersVideoPlayer();
   }, []);
 
+  // Stabilize event handlers with useCallback
+  const stableOnPlay = useCallback((e: Event) => {
+    if (onPlay) {
+      onPlay((e as CustomEvent).detail);
+    }
+  }, [onPlay]);
+
+  const stableOnPause = useCallback((e: Event) => {
+    if (onPause) {
+      onPause((e as CustomEvent).detail);
+    }
+  }, [onPause]);
+
+  const stableOnEnded = useCallback((e: Event) => {
+    if (onEnded) {
+      onEnded((e as CustomEvent).detail);
+    }
+  }, [onEnded]);
+
+  const stableOnTimeUpdate = useCallback((e: Event) => {
+    if (onTimeUpdate) {
+      onTimeUpdate((e as CustomEvent).detail);
+    }
+  }, [onTimeUpdate]);
+
+  const stableOnError = useCallback((e: Event) => {
+    if (onError) {
+      onError((e as CustomEvent).detail);
+    }
+  }, [onError]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    const handlePlay = (e: Event) => {
-      if (onPlay) {
-        onPlay((e as CustomEvent).detail);
-      }
-    };
-
-    const handlePause = (e: Event) => {
-      if (onPause) {
-        onPause((e as CustomEvent).detail);
-      }
-    };
-
-    const handleEnded = (e: Event) => {
-      if (onEnded) {
-        onEnded((e as CustomEvent).detail);
-      }
-    };
-
-    const handleTimeUpdate = (e: Event) => {
-      if (onTimeUpdate) {
-        onTimeUpdate((e as CustomEvent).detail);
-      }
-    };
-
-    const handleError = (e: Event) => {
-      if (onError) {
-        onError((e as CustomEvent).detail);
-      }
-    };
-
-    el.addEventListener('chillers-video-play', handlePlay);
-    el.addEventListener('chillers-video-pause', handlePause);
-    el.addEventListener('chillers-video-ended', handleEnded);
-    el.addEventListener('chillers-video-timeupdate', handleTimeUpdate);
-    el.addEventListener('chillers-video-error', handleError);
+    el.addEventListener('chillers-video-play', stableOnPlay);
+    el.addEventListener('chillers-video-pause', stableOnPause);
+    el.addEventListener('chillers-video-ended', stableOnEnded);
+    el.addEventListener('chillers-video-timeupdate', stableOnTimeUpdate);
+    el.addEventListener('chillers-video-error', stableOnError);
 
     return () => {
-      el.removeEventListener('chillers-video-play', handlePlay);
-      el.removeEventListener('chillers-video-pause', handlePause);
-      el.removeEventListener('chillers-video-ended', handleEnded);
-      el.removeEventListener('chillers-video-timeupdate', handleTimeUpdate);
-      el.removeEventListener('chillers-video-error', handleError);
+      el.removeEventListener('chillers-video-play', stableOnPlay);
+      el.removeEventListener('chillers-video-pause', stableOnPause);
+      el.removeEventListener('chillers-video-ended', stableOnEnded);
+      el.removeEventListener('chillers-video-timeupdate', stableOnTimeUpdate);
+      el.removeEventListener('chillers-video-error', stableOnError);
     };
-  }, [onPlay, onPause, onEnded, onTimeUpdate, onError]);
+  }, [stableOnPlay, stableOnPause, stableOnEnded, stableOnTimeUpdate, stableOnError]);
 
   return (
     <chillers-video-player

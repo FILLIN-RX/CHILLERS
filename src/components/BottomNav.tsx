@@ -9,6 +9,7 @@ import { getActiveNavTab } from "@/lib/navActive";
 import { useAuthStore } from "@/stores/useAuthStore";
 import UserAvatar from "@/components/UserAvatar";
 import { useHydrated } from "@/hooks/useHydrated";
+import SantaHat from "@/components/christmas/SantaHat";
 
 interface BottomNavProps {
   onSearchClick: () => void;
@@ -73,7 +74,7 @@ function BottomNavComponent({ onSearchClick }: BottomNavProps) {
 
   return (
     <>
-      <nav aria-label={lang === "fr" ? "Navigation principale" : "Main navigation"} className="glass-nav fixed bottom-0 left-0 w-full z-50 md:hidden border-t border-zinc-800/60 bg-[#1F1F1F]/95 backdrop-blur-xl">
+      <nav aria-label={lang === "fr" ? "Navigation principale" : "Main navigation"} className="glass-nav christmas-footer-garland fixed bottom-0 left-0 w-full z-50 md:hidden border-t border-zinc-800/60 bg-[#1F1F1F]/95 backdrop-blur-xl">
         <div className="flex items-center justify-around py-2 px-1 pb-[max(8px,env(safe-area-inset-bottom))]">
           {items.map((item) => {
             const Icon = item.icon;
@@ -114,7 +115,12 @@ function BottomNavComponent({ onSearchClick }: BottomNavProps) {
                   {isProfile && user ? (
                     <UserAvatar user={user} size="xs" showBadge={false} />
                   ) : (
-                    <Icon className="h-5 w-5 stroke-[2.2]" />
+                    <>
+                      <Icon className="h-5 w-5 stroke-[2.2]" />
+                      {item.id === "home" && (
+                        <SantaHat className="pointer-events-none absolute -left-1.5 -top-2 z-10 h-3.5 w-3.5 -rotate-[24deg] drop-shadow" />
+                      )}
+                    </>
                   )}
                 </div>
                 <span

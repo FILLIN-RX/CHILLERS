@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import Image from "next/image";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { MovieOrShow, Episode } from "@/types/media";
-import { X, DownloadSimple, Play, Pause, SpeakerSimpleHigh, SpeakerSimpleLow, SpeakerSimpleSlash, ArrowsOutSimple, Subtitles, SkipBack, SkipForward, Spinner, GearSix, ArrowsClockwise, Crown } from "@phosphor-icons/react";
+import { X, DownloadSimple, Play, Pause, SpeakerSimpleHigh, SpeakerSimpleLow, SpeakerSimpleSlash, ArrowsOutSimple, Subtitles, SkipBack, SkipForward, Spinner, GearSix, ArrowsClockwise, Crown, Snowflake } from "@phosphor-icons/react";
 import NotificationModal from "./NotificationModal";
 import DownloadModal from "@/features/downloads/DownloadModal";
 import UpgradeModal from "./UpgradeModal";
@@ -1216,7 +1216,7 @@ export default function VideoPlayer({
                 )}
 
                 {/* Progress Track */}
-                <div className="relative w-full h-[3px] group-hover/timeline:h-[5px] transition-all duration-100 bg-white/20">
+                <div className="relative w-full h-[3px] group-hover/timeline:h-[5px] transition-all duration-100 bg-white/20 shadow-[0_0_8px_rgba(224,242,254,0.2)]">
                   {/* Buffered Track */}
                   <div
                     className="absolute inset-y-0 left-0 bg-white/40 pointer-events-none transition-all duration-200"
@@ -1224,11 +1224,13 @@ export default function VideoPlayer({
                   />
                   {/* Played Track (Red) */}
                   <div
-                    className="absolute inset-y-0 left-0 bg-[#ff0000]"
+                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#ff0000] via-rose-500 to-red-400"
                     style={{ width: duration > 0 ? `${(currentTime / duration) * 100}%` : "0%" }}
                   >
-                    {/* YouTube Red Thumb Playhead */}
-                    <div className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#ff0000] scale-0 group-hover/timeline:scale-100 transition-transform duration-100 shadow" />
+                    {/* Festive Frosted Snowflake Playhead */}
+                    <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#ff0000] christmas-timeline-thumb flex items-center justify-center scale-0 group-hover/timeline:scale-100 transition-transform duration-100">
+                      <Snowflake className="w-2.5 h-2.5 text-white" weight="bold" />
+                    </div>
                   </div>
                 </div>
               </div>

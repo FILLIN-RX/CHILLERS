@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import type { ChillersSportsMatchProps } from '../types';
 import { registerChillersSportsMatch } from '../register';
 
@@ -20,22 +20,23 @@ export default function ChillersSportsMatchWrapper({
     registerChillersSportsMatch();
   }, []);
 
+  // Stabilize event handler with useCallback
+  const stableOnClick = useCallback((e: Event) => {
+    if (onClick) {
+      onClick((e as CustomEvent).detail);
+    }
+  }, [onClick]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    const handleClick = (e: Event) => {
-      if (onClick) {
-        onClick((e as CustomEvent).detail);
-      }
-    };
-
-    el.addEventListener('chillers-match-click', handleClick);
+    el.addEventListener('chillers-match-click', stableOnClick);
 
     return () => {
-      el.removeEventListener('chillers-match-click', handleClick);
+      el.removeEventListener('chillers-match-click', stableOnClick);
     };
-  }, [onClick]);
+  }, [stableOnClick]);
 
   return (
     <chillers-sports-match

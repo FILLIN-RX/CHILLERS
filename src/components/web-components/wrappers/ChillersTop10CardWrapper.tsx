@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import type { ChillersTop10CardProps } from '../types';
 import { registerChillersTop10Card } from '../register';
 
@@ -22,22 +22,23 @@ export default function ChillersTop10CardWrapper({
     registerChillersTop10Card();
   }, []);
 
+  // Stabilize event handler with useCallback
+  const stableOnClick = useCallback((e: Event) => {
+    if (onClick) {
+      onClick((e as CustomEvent).detail);
+    }
+  }, [onClick]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    const handleClick = (e: Event) => {
-      if (onClick) {
-        onClick((e as CustomEvent).detail);
-      }
-    };
-
-    el.addEventListener('chillers-top10-click', handleClick);
+    el.addEventListener('chillers-top10-click', stableOnClick);
 
     return () => {
-      el.removeEventListener('chillers-top10-click', handleClick);
+      el.removeEventListener('chillers-top10-click', stableOnClick);
     };
-  }, [onClick]);
+  }, [stableOnClick]);
 
   return (
     <chillers-top10-card

@@ -2,16 +2,16 @@ import { LitElement, html, css } from 'lit';
 import { property, state } from 'lit/decorators.js';
 
 export class ChillersTop10Card extends LitElement {
-  @property({ type: Number }) rank: number = 1;
-  @property({ attribute: 'item-id' }) itemId: string | number = '';
-  @property() title = '';
-  @property({ attribute: 'poster-url' }) posterUrl?: string;
-  @property({ attribute: 'year' }) year?: number | string;
-  @property({ type: Boolean, attribute: 'is-premium' }) isPremium = false;
-  @property({ attribute: 'details-url' }) detailsUrl = '';
+  @property({ type: Number }) declare rank: number;
+  @property({ attribute: 'item-id' }) declare itemId: string | number;
+  @property() declare title: string;
+  @property({ attribute: 'poster-url' }) declare posterUrl?: string;
+  @property({ attribute: 'year' }) declare year?: number | string;
+  @property({ type: Boolean, attribute: 'is-premium' }) declare isPremium: boolean;
+  @property({ attribute: 'details-url' }) declare detailsUrl: string;
 
-  @state() private hovered = false;
-  @state() private imageLoaded = false;
+  @state() private declare hovered: boolean;
+  @state() private declare imageLoaded: boolean;
 
   static styles = css`
     :host {
@@ -205,6 +205,18 @@ export class ChillersTop10Card extends LitElement {
       color: inherit;
     }
   `;
+
+  constructor() {
+    super();
+    // Initialize default values
+    this.rank = 1;
+    this.itemId = '';
+    this.title = '';
+    this.isPremium = false;
+    this.detailsUrl = '';
+    this.hovered = false;
+    this.imageLoaded = false;
+  }
 
   private getImageUrl(src: string | undefined, width: number): string {
     if (!src) return '';

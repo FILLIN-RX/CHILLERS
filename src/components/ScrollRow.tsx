@@ -7,6 +7,10 @@ import Link from "next/link";
 
 interface ScrollRowProps {
   title: string;
+  titleIcon?: React.ReactNode;
+  headerAction?: React.ReactNode;
+  festive?: boolean;
+  christmasTheme?: boolean;
   seeAllHref?: string;
   seeAllText?: string;
   onSeeAll?: () => void;
@@ -17,6 +21,10 @@ interface ScrollRowProps {
 
 export default function ScrollRow({
   title,
+  titleIcon,
+  headerAction,
+  festive = false,
+  christmasTheme = false,
   seeAllHref,
   seeAllText = "Voir plus",
   onSeeAll,
@@ -59,34 +67,47 @@ export default function ScrollRow({
     el.scrollTo({ left: target, behavior: "smooth" });
   };
 
-  const accentClass =
-    accentColor === "secondary" ? "bg-brand-secondary" : "bg-brand-primary";
+  const accentClass = festive
+    ? "bg-gradient-to-b from-red-500 via-amber-400 to-emerald-400"
+    : accentColor === "secondary"
+      ? "bg-brand-secondary"
+      : "bg-brand-primary";
 
   return (
     <div className={`space-y-3 ${className}`}>
       {title ? (
-        <div className="flex items-center justify-between pr-1">
-          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
-            <span className={`h-3 w-1 ${accentClass} rounded-full`} />
-            {title}
+        <div className="flex items-center justify-between gap-2 pr-1">
+          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2 min-w-0">
+            <span className={`h-3.5 w-1 ${accentClass} rounded-full shrink-0`} />
+            {titleIcon}
+            <span className="truncate">{title}</span>
           </h2>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {headerAction}
             {seeAllHref ? (
               <Link
                 href={seeAllHref}
-                className="text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white flex items-center gap-0.5 py-1 px-1.5 rounded-[5px] group transition-colors focus:outline-none"
+                className={`text-xs sm:text-sm font-bold flex items-center gap-1 py-1.5 px-3 rounded-full group transition-all focus:outline-none ${
+                  christmasTheme
+                    ? "bg-gradient-to-r from-red-600 via-red-500 to-green-600 text-white shadow-lg shadow-red-500/30 hover:shadow-red-500/50 hover:scale-105 animate-pulse"
+                    : "text-zinc-300 hover:text-white"
+                }`}
               >
                 <span>{seeAllText}</span>
-                <CaretRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                {!christmasTheme && <CaretRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />}
               </Link>
             ) : onSeeAll ? (
               <button
                 onClick={onSeeAll}
-                className="text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white flex items-center gap-0.5 py-1 px-1.5 rounded-[5px] group transition-colors focus:outline-none cursor-pointer"
+                className={`text-xs sm:text-sm font-bold flex items-center gap-1 py-1.5 px-3 rounded-full group transition-all focus:outline-none cursor-pointer ${
+                  christmasTheme
+                    ? "bg-gradient-to-r from-red-600 via-red-500 to-green-600 text-white shadow-lg shadow-red-500/30 hover:shadow-red-500/50 hover:scale-105 animate-pulse"
+                    : "text-zinc-300 hover:text-white"
+                }`}
               >
                 <span>{seeAllText}</span>
-                <CaretRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                {!christmasTheme && <CaretRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />}
               </button>
             ) : null}
 

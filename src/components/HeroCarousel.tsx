@@ -292,7 +292,7 @@ export default function HeroCarousel({
   }
 
   return (
-    <section className="relative w-full h-[70vh] sm:h-[80vh] lg:h-[88vh] overflow-hidden bg-black select-none">
+    <section className="relative w-full h-[70vh] sm:h-[80vh] lg:h-[88vh] overflow-hidden bg-black select-none pt-[var(--header-offset,70px)] -mt-[var(--header-offset,70px)]">
       <ChristmasGarland />
       <div
         className="flex flex-row w-full h-full transition-transform duration-700 ease-out"
@@ -371,7 +371,7 @@ export default function HeroCarousel({
                   aria-label={`${_("hero.watchNow")} ${slide.title}`}
                   className="flex h-14 w-14 sm:h-20 sm:w-20 md:h-24 md:w-24 items-center justify-center rounded-full bg-brand-primary/20 hover:bg-brand-primary/30 border border-brand-primary/50 text-white cursor-pointer transition-all duration-500 hover:scale-110 shadow-3xl hover:shadow-brand-primary/40 group backdrop-blur-sm"
                 >
-                  <div className="flex h-10 w-10 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center rounded-full bg-brand-primary group-hover:brightness-110 group-hover:scale-105 shadow-md group-hover:shadow-brand-primary/50 transition-all duration-300">
+                  <div className="flex h-10 w-10 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center rounded-full bg-brand-primary christmas-hero-play group-hover:brightness-110 group-hover:scale-105 shadow-md group-hover:shadow-brand-primary/50 transition-all duration-300">
                     <Play className="h-5 w-5 sm:h-7 sm:w-7 md:h-8 md:w-8 text-white translate-x-0.5" />
                   </div>
                 </button>
@@ -435,7 +435,7 @@ export default function HeroCarousel({
                       size="lg"
                       leftIcon={<Play className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />}
                       ariaLabel={`${_("hero.watchNow")} ${slide.title}`}
-                      className="max-sm:!border-white max-sm:!bg-white max-sm:!text-black max-sm:shadow-none max-sm:!text-sm max-sm:!px-4 max-sm:!py-2 max-sm:!min-h-[44px]"
+                      className="christmas-hero-play max-sm:!border-white max-sm:!bg-white max-sm:!text-black max-sm:shadow-none max-sm:!text-sm max-sm:!px-4 max-sm:!py-2 max-sm:!min-h-[44px]"
                     >
                       {_("hero.watchNow")}
                     </Button>

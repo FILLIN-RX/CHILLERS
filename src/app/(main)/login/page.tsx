@@ -11,6 +11,7 @@ import { authService } from "@/services/auth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { getStableDeviceFingerprint } from "@/lib/deviceFingerprint";
 import { AuthPosterWall } from "@/components/AuthPosterWall";
+import SantaHat from "@/components/christmas/SantaHat";
 
 // Google is available by default; set the public build flag to "false" only
 // when Google OAuth is intentionally disabled for this deployment.
@@ -78,14 +79,17 @@ function LoginForm() {
       <div className="relative z-10 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="text-center space-y-3">
           <Link href="/" className="inline-flex flex-col items-center gap-2 group transition-transform hover:scale-105">
-            <Image
-              src="/android-chrome-512x512.png"
-              alt="CHILLERS"
-              width={56}
-              height={56}
-              className="w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow-[0_0_20px_rgba(215,4,102,0.4)]"
-              priority
-            />
+            <span className="relative inline-flex">
+              <Image
+                src="/android-chrome-512x512.png"
+                alt="CHILLERS"
+                width={56}
+                height={56}
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow-[0_0_20px_rgba(215,4,102,0.4)]"
+                priority
+              />
+              <SantaHat className="pointer-events-none absolute -left-3 -top-3 z-10 h-8 w-8 -rotate-[24deg] drop-shadow-md" />
+            </span>
             <span className="text-2xl sm:text-3xl font-black tracking-wider uppercase text-brand-primary drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
               CHILLERS
             </span>

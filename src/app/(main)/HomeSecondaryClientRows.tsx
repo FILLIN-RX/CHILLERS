@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, useRef } from "react";
+import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { Snowflake, Sparkle } from "@phosphor-icons/react";
 import MovieCard from "@/components/MovieCard";
 import ScrollRow from "@/components/ScrollRow";
 import HilltopAd from "@/components/HilltopAd";
@@ -61,6 +62,7 @@ export interface HomeSecondaryClientRowsProps {
   barbieMovies: MovieOrShow[];
   realityShows: MovieOrShow[];
   allTimeFavorites?: MovieOrShow[];
+  christmasMovies?: MovieOrShow[];
 }
 
 export default function HomeSecondaryClientRows({
@@ -81,6 +83,7 @@ export default function HomeSecondaryClientRows({
   barbieMovies,
   realityShows,
   allTimeFavorites = [],
+  christmasMovies = [],
 }: HomeSecondaryClientRowsProps) {
   const { onWatchNow, onOpenDetails } = useHomeActions();
 
@@ -112,6 +115,7 @@ export default function HomeSecondaryClientRows({
       if (uniqueItems.length < 3) return;
 
       const isCustomCategory = [
+        "Spécial Noël",
         "Box office",
         "New Anime",
         "Martial art",
@@ -139,6 +143,7 @@ export default function HomeSecondaryClientRows({
       rows.push({ title, items: fresh, accent, variant });
     };
 
+    push("Spécial Noël", christmasMovies, "primary", "poster");
     push("TV for you", tvForYou, "primary", "poster");
 
     const favoritesList = allTimeFavorites && allTimeFavorites.length > 0
@@ -180,34 +185,73 @@ export default function HomeSecondaryClientRows({
     barbieMovies,
     realityShows,
     allTimeFavorites,
+    christmasMovies,
   ]);
+
+  const handleChristmasSurprise = useCallback(
+    (items: MovieOrShow[]) => {
+      if (items.length === 0) return;
+      const topRated = items.filter((m) => (m.rating ?? 0) >= 6);
+      const pool = topRated.length > 0 ? topRated : items;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      if (pick) onOpenDetails(pick);
+    },
+    [onOpenDetails],
+  );
 
   return (
     <div className="space-y-8">
-      {secondaryRows.map((row, index) => (
-        <React.Fragment key={row.title}>
-          <LazyRow title={row.title}>
-            <ScrollRow title={row.title} accentColor={row.accent}>
-              {row.items.map((item) => (
-                <MovieCard
-                  key={item.id}
-                  item={item}
-                  variant={row.variant}
-                  appleFrame
-                  onPlay={onWatchNow}
-                  onOpenDetails={onOpenDetails}
-                />
-              ))}
-            </ScrollRow>
-          </LazyRow>
-          {(index + 1) % 5 === 0 && index < 15 && (
-            <HilltopAd
-              zone={index === 4 ? "primary" : index === 9 ? "secondary" : "tertiary"}
-              className="mx-auto flex w-full max-w-5xl items-center justify-center overflow-hidden rounded-xl bg-white/[0.02]"
-            />
-          )}
-        </React.Fragment>
-      ))}
+      {secondaryRows.map((row, index) => {
+        const isFestive = row.title === "Spécial Noël";
+        return (
+          <React.Fragment key={row.title}>
+            <LazyRow title={row.title}>
+              <ScrollRow
+                title={row.title}
+                accentColor={row.accent}
+                festive={isFestive}
+                titleIcon={
+                  isFestive ? (
+                    <Snowflake className="h-4 w-4 text-sky-300 shrink-0" weight="duotone" />
+                  ) : undefined
+                }
+                headerAction={
+                  isFestive ? (
+                    <button
+                      type="button"
+                      onClick={() => handleChristmasSurprise(row.items)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-red-500/20 via-amber-500/20 to-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-amber-100 hover:border-amber-300/65 hover:from-red-500/30 hover:to-emerald-500/30 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Sparkle className="h-3.5 w-3.5 text-amber-300" weight="fill" />
+                      <span className="hidden sm:inline">Idée film de Noël ce soir</span>
+                      <span className="sm:hidden">Film surprise</span>
+                    </button>
+                  ) : undefined
+                }
+              >
+                {row.items.map((item) => (
+                  <MovieCard
+                    key={item.id}
+                    item={item}
+                    variant={row.variant}
+                    appleFrame
+                    badge={isFestive ? "Noël" : undefined}
+                    className={isFestive ? "christmas-card-frost" : undefined}
+                    onPlay={onWatchNow}
+                    onOpenDetails={onOpenDetails}
+                  />
+                ))}
+              </ScrollRow>
+            </LazyRow>
+            {(index + 1) % 5 === 0 && index < 15 && (
+              <HilltopAd
+                zone={index === 4 ? "primary" : index === 9 ? "secondary" : "tertiary"}
+                className="mx-auto flex w-full max-w-5xl items-center justify-center overflow-hidden rounded-xl bg-white/[0.02]"
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
     </div>
   );
 }

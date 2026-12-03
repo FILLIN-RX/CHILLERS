@@ -3,23 +3,23 @@ import { property, state } from 'lit/decorators.js';
 import type Hls from 'hls.js';
 
 export class ChillersVideoPlayer extends LitElement {
-  @property() src = '';
-  @property() poster?: string;
-  @property({ type: Boolean }) autoplay = false;
-  @property({ type: Boolean }) muted = false;
+  @property() declare src: string;
+  @property() declare poster?: string;
+  @property({ type: Boolean }) declare autoplay: boolean;
+  @property({ type: Boolean }) declare muted: boolean;
 
-  @state() private isPlaying = false;
-  @state() private currentTime = 0;
-  @state() private duration = 0;
-  @state() private bufferedPercent = 0;
-  @state() private volume = 1;
-  @state() private showControls = true;
-  @state() private qualityLevels: Array<{ index: number; height: number; label: string }> = [];
-  @state() private currentQuality = -1;
-  @state() private showQualityMenu = false;
-  @state() private isFullscreen = false;
-  @state() private isPiP = false;
-  @state() private isBuffering = false;
+  @state() private declare isPlaying: boolean;
+  @state() private declare currentTime: number;
+  @state() private declare duration: number;
+  @state() private declare bufferedPercent: number;
+  @state() private declare volume: number;
+  @state() private declare showControls: boolean;
+  @state() private declare qualityLevels: Array<{ index: number; height: number; label: string }>;
+  @state() private declare currentQuality: number;
+  @state() private declare showQualityMenu: boolean;
+  @state() private declare isFullscreen: boolean;
+  @state() private declare isPiP: boolean;
+  @state() private declare isBuffering: boolean;
 
   private videoRef?: HTMLVideoElement;
   private hlsRef?: Hls;
@@ -399,6 +399,26 @@ export class ChillersVideoPlayer extends LitElement {
       height: 100vh;
     }
   `;
+
+  constructor() {
+    super();
+    // Initialize default values
+    this.src = '';
+    this.autoplay = false;
+    this.muted = false;
+    this.isPlaying = false;
+    this.currentTime = 0;
+    this.duration = 0;
+    this.bufferedPercent = 0;
+    this.volume = 1;
+    this.showControls = true;
+    this.qualityLevels = [];
+    this.currentQuality = -1;
+    this.showQualityMenu = false;
+    this.isFullscreen = false;
+    this.isPiP = false;
+    this.isBuffering = false;
+  }
 
   connectedCallback() {
     super.connectedCallback();

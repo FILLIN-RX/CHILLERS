@@ -1,0 +1,10 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/live/match-channels/route.js")
+R.c("server/chunks/[root-of-the-server]__0u6o-ydq-d_bm._.js")
+R.c("server/chunks/src_lib_antibot_ts_16ex2ptkczkep._.js")
+R.c("server/chunks/src_services_http_ts_067-s5j3yy4xp._.js")
+R.c("server/chunks/_0d2ku2k-3axsh._.js")
+R.c("server/chunks/[root-of-the-server]__15bjnu5yieigz._.js")
+R.c("server/chunks/node_modules_next_0g8xe7c6fvfgl._.js")
+R.c("server/chunks/_next-internal_server_app_api_live_match-channels_route_actions_139z9o8oe2z81.js")
+R.m(31947)
+module.exports=R.m(31947).exports

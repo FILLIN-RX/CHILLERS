@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import type { ChillersContinueCardProps } from './types';
 import { registerChillersContinueCard } from './register';
 
@@ -24,30 +24,31 @@ export default function ChillersContinueCardWrapper({
     registerChillersContinueCard();
   }, []);
 
+  // Stabilize event handlers with useCallback
+  const stableOnResume = useCallback((e: Event) => {
+    if (onResume) {
+      onResume((e as CustomEvent).detail);
+    }
+  }, [onResume]);
+
+  const stableOnDetails = useCallback((e: Event) => {
+    if (onDetails) {
+      onDetails((e as CustomEvent).detail);
+    }
+  }, [onDetails]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    const handleResume = (e: Event) => {
-      if (onResume) {
-        onResume((e as CustomEvent).detail);
-      }
-    };
-
-    const handleDetails = (e: Event) => {
-      if (onDetails) {
-        onDetails((e as CustomEvent).detail);
-      }
-    };
-
-    el.addEventListener('chillers-continue-resume', handleResume);
-    el.addEventListener('chillers-continue-details', handleDetails);
+    el.addEventListener('chillers-continue-resume', stableOnResume);
+    el.addEventListener('chillers-continue-details', stableOnDetails);
 
     return () => {
-      el.removeEventListener('chillers-continue-resume', handleResume);
-      el.removeEventListener('chillers-continue-details', handleDetails);
+      el.removeEventListener('chillers-continue-resume', stableOnResume);
+      el.removeEventListener('chillers-continue-details', stableOnDetails);
     };
-  }, [onResume, onDetails]);
+  }, [stableOnResume, stableOnDetails]);
 
   return (
     <chillers-continue-card

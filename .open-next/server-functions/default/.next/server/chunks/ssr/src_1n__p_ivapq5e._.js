@@ -1,0 +1,3 @@
+module.exports=[88402,a=>{"use strict";var b=a.i(7997),c=a.i(56935);a.s(["default",0,function({children:a}){return(0,b.jsx)(c.default,{children:a})}])},36685,function(a){a.n(a.i(88402))},43297,a=>{"use strict";let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call the default export of [project]/src/components/AppShell.tsx from the server, but it's on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/src/components/AppShell.tsx","default");a.s(["default",0,b])},56935,a=>{"use strict";var b=a.i(43297);a.n(b)}];
+
+//# sourceMappingURL=src_1n__p_ivapq5e._.js.map

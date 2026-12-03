@@ -150,32 +150,34 @@ export default function ChristmasClientWrapper({
   return (
     <div className="flex-1 flex flex-col bg-brand-dark">
       <main className="flex-grow">
-        <div className="space-y-10 pb-24">
-          {/* Festive Header with gradient */}
-          <div
-            className="relative w-full py-8 sm:py-12"
-            style={{
-              background: "linear-gradient(135deg, #c41e3a 0%, #165b33 100%)",
-            }}
-          >
-            <div className="max-w-full mx-auto px-4 lg:px-6 text-center">
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 tracking-tight">
-                Films de Noël 🎄
-              </h1>
-              <p className="text-base sm:text-lg text-white/90 max-w-2xl mx-auto">
-                Découvrez notre collection de films et séries festifs pour célébrer les fêtes
-              </p>
-            </div>
+        {/* Festive Header with gradient - Full width, no padding issues */}
+        <div
+          className="relative w-full py-8 sm:py-12 mb-10"
+          style={{
+            background: "linear-gradient(135deg, #c41e3a 0%, #165b33 100%)",
+          }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 tracking-tight">
+              🎄 Films de Noël
+            </h1>
+            <p className="text-base sm:text-lg text-white/90 max-w-2xl mx-auto">
+              Découvrez notre sélection festive de films et séries pour toute la famille
+            </p>
           </div>
+        </div>
 
-          {/* Hero Carousel */}
+        <div className="space-y-10 pb-24">
+          {/* Hero Carousel - Properly aligned */}
           {heroSlides.length > 0 && (
-            <HeroCarousel
-              slides={heroSlides}
-              onWatchNow={handleWatchNow}
-              onOpenDetails={handleOpenDetails}
-              slideTimings={[20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000]}
-            />
+            <div className="w-full">
+              <HeroCarousel
+                slides={heroSlides}
+                onWatchNow={handleWatchNow}
+                onOpenDetails={handleOpenDetails}
+                slideTimings={[20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000]}
+              />
+            </div>
           )}
 
           {/* Content Sections */}

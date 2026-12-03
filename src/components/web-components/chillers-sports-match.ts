@@ -2,23 +2,23 @@ import { LitElement, html, css } from 'lit';
 import { property, state } from 'lit/decorators.js';
 
 export class ChillersSportsMatch extends LitElement {
-  @property({ attribute: 'match-id' }) matchId = '';
-  @property({ attribute: 'home-team-name' }) homeTeamName = '';
-  @property({ attribute: 'home-team-logo' }) homeTeamLogo?: string;
-  @property({ type: Number, attribute: 'home-team-score' }) homeTeamScore?: number;
-  @property({ attribute: 'away-team-name' }) awayTeamName = '';
-  @property({ attribute: 'away-team-logo' }) awayTeamLogo?: string;
-  @property({ type: Number, attribute: 'away-team-score' }) awayTeamScore?: number;
-  @property() status: 'live' | 'upcoming' | 'finished' = 'upcoming';
-  @property({ attribute: 'status-label' }) statusLabel?: string;
-  @property({ attribute: 'competition-name' }) competitionName?: string;
-  @property({ attribute: 'competition-logo' }) competitionLogo?: string;
-  @property({ attribute: 'start-time' }) startTime?: string;
-  @property({ attribute: 'match-url' }) matchUrl = '';
+  @property({ attribute: 'match-id' }) declare matchId: string;
+  @property({ attribute: 'home-team-name' }) declare homeTeamName: string;
+  @property({ attribute: 'home-team-logo' }) declare homeTeamLogo?: string;
+  @property({ type: Number, attribute: 'home-team-score' }) declare homeTeamScore?: number;
+  @property({ attribute: 'away-team-name' }) declare awayTeamName: string;
+  @property({ attribute: 'away-team-logo' }) declare awayTeamLogo?: string;
+  @property({ type: Number, attribute: 'away-team-score' }) declare awayTeamScore?: number;
+  @property() declare status: 'live' | 'upcoming' | 'finished';
+  @property({ attribute: 'status-label' }) declare statusLabel?: string;
+  @property({ attribute: 'competition-name' }) declare competitionName?: string;
+  @property({ attribute: 'competition-logo' }) declare competitionLogo?: string;
+  @property({ attribute: 'start-time' }) declare startTime?: string;
+  @property({ attribute: 'match-url' }) declare matchUrl: string;
 
-  @state() private homeLogoLoaded = false;
-  @state() private awayLogoLoaded = false;
-  @state() private compLogoLoaded = false;
+  @state() private declare homeLogoLoaded: boolean;
+  @state() private declare awayLogoLoaded: boolean;
+  @state() private declare compLogoLoaded: boolean;
 
   static styles = css`
     :host {
@@ -293,6 +293,19 @@ export class ChillersSportsMatch extends LitElement {
       color: rgb(161, 161, 170);
     }
   `;
+
+  constructor() {
+    super();
+    // Initialize default values
+    this.matchId = '';
+    this.homeTeamName = '';
+    this.awayTeamName = '';
+    this.status = 'upcoming';
+    this.matchUrl = '';
+    this.homeLogoLoaded = false;
+    this.awayLogoLoaded = false;
+    this.compLogoLoaded = false;
+  }
 
   private getTeamInitials(name: string): string {
     return name

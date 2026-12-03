@@ -9,6 +9,8 @@ export interface ChillersMovieCardProps {
   detailsUrl?: string;
   variant?: 'poster' | 'landscape';
   badge?: 'VF' | 'VOSTFR' | 'VO';
+  isTrending?: boolean;
+  sourceProvider?: string;
 }
 
 export interface ChillersPlayEvent extends CustomEvent {

@@ -1,0 +1,626 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com https://imasdk.googleapis.com https://s0.2mdn.net https://*.2mdn.net https://massivesalad.com https://*.kora-plus.li https://kora-plus.li https://*.dynproclaim.net https://*.kora-api.org https://*.yasirtv.com https://*.albaplayer.com https://*.gstatic.com https://www.gstatic.com https://www.youtube.com https://s.ytimg.com https://vercel.live https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.googleadservices.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://*.adtrafficquality.google https://js.pusher.com https://*.pusher.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com; frame-src 'self' https://chillers-production-eace.up.railway.app https://www.googletagmanager.com https://imasdk.googleapis.com http://imasdk.googleapis.com https://*.2mdn.net https://massivesalad.com https://liveball.sx https://*.liveball.sx https://liveball.im https://*.liveball.im https://*.dynproclaim.net https://dynproclaim.net http://*.dynproclaim.net https://*.kora-api.org https://kora-plus.li https://*.kora-plus.li http://kora-plus.li http://*.kora-plus.li https://*.koraplus.com https://*.kooora.com https://*.kooorah.com https://*.yasirtv.com https://*.albaplayer.com https://*.yallapro.com https://*.yallapro.cfd https://*.yalla-shoot.com https://*.yalla-shoot.io https://*.yallashoot.com https://*.footlive.me https://*.sportinglive.co https://*.kora-star.tv https://*.korastar.tv https://*.streamiz.com https://*.streamiz.lol https://*.livetv902.me https://vidlink.pro https://*.vidlink.pro https://vidapi.xyz https://*.vidapi.xyz https://doodstream.com https://*.doodstream.com https://d000d.com https://*.d000d.com https://d0000d.com https://*.d0000d.com https://playmogo.com https://*.playmogo.com https://*.dood.to https://*.dood.so https://*.dood.cx https://*.dood.la https://*.dood.ws https://*.dood.sh https://*.dood.watch https://*.ds2play.com https://*.ds2video.com https://www.youtube.com https://animekai.to https://vidzy.cc https://*.vidzy.cc http://vidzy.cc http://*.vidzy.cc https://luluvid.com https://*.luluvid.com https://fsvid.lol https://*.fsvid.lol https://trakx.lol https://*.trakx.lol https://vidsrc.in https://*.vidsrc.in https://vidsrc.xyz https://*.vidsrc.xyz https://embed.su https://*.embed.su https://uqload.is https://*.uqload.is https://uqload.vc https://*.uqload.vc https://uqload.ws https://*.uqload.ws https://uqload.to https://*.uqload.to https://uqload.co https://*.uqload.co https://uqload.net https://*.uqload.net https://uqload.com https://*.uqload.com https://uqload.io https://*.uqload.io https://streamtape.com https://*.streamtape.com https://www.google.com https://*.google.com https://vercel.live https://googleads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://*.adtrafficquality.google https://luluvdo.com https://*.luluvdo.com https://vidmoly.org https://*.vidmoly.org https://savefiles.com https://*.savefiles.com https://waaw1.tv https://*.waaw1.tv https://vidara.to https://*.vidara.to https://morencius.com https://*.morencius.com https://hanerix.com https://*.hanerix.com https://firestream.site https://*.firestream.site https://tipfly.xyz https://*.tipfly.xyz https://rebeccapracticeloss.com https://*.rebeccapracticeloss.com; media-src 'self' blob: data: https: http: https://*.dynproclaim.net https://*.kora-api.org https://*.yasirtv.com https://*.albaplayer.com https://kora-plus.li https://*.kora-plus.li http://kora-plus.li http://*.kora-plus.li https://*.koraplus.com https://*.kooora.com https://*.kooorah.com https://*.yallapro.com https://*.yalla-shoot.com https://*.yalla-shoot.io https://*.yallashoot.com https://*.footlive.me https://*.sportinglive.co https://*.kora-star.tv https://*.korastar.tv https://*.streamiz.com https://vidzy.cc https://*.vidzy.cc http://vidzy.cc http://*.vidzy.cc https://luluvid.com https://*.luluvid.com https://vidlink.pro https://*.vidlink.pro https://vidapi.xyz https://*.vidapi.xyz https://*.uqload.is https://*.uqload.vc https://*.uqload.ws https://*.uqload.to https://*.uqload.co https://*.uqload.net https://*.uqload.com https://*.uqload.io https://*.gstatic.com https://s0.2mdn.net https://*.amagi.tv https://*.france24.com https://*.lcp.fr https://*.yacast.fr https://*.getaj.net https://*.wurl.com https://*.ott.tv5monde.com https://*.akamaized.net https://*.pluto.tv https://*.cloudfront.net https://*.hayuhi.online; img-src 'self' data: blob: https: https://image.tmdb.org https://images.unsplash.com https://*.tmdb.org https://vidzy.cc https://*.vidzy.cc https://luluvid.com https://*.luluvid.com https://*.gstatic.com https://s0.2mdn.net https://vercel.live https://vercel.com https://*.googlesyndication.com https://*.googleadservices.com https://*.doubleclick.net https://*.googleusercontent.com https://*.i.ibb.co https://upload.wikimedia.org https://i.imgur.com https://jiotvimages.cdn.jio.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://*.adtrafficquality.google https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://*.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com https://*.gstatic.com https://*.kora-plus.li https://kora-plus.li https://*.dynproclaim.net; connect-src 'self' https://chillers-production-eace.up.railway.app https://static.cloudflareinsights.com https://imasdk.googleapis.com https://*.2mdn.net https://*.google.com https://*.doubleclick.net https://*.googlesyndication.com https://*.googleadservices.com https://massivesalad.com https://*.dynproclaim.net https://*.kora-api.org https://*.yasirtv.com https://*.albaplayer.com https://kora-plus.li https://*.kora-plus.li http://kora-plus.li http://*.kora-plus.li https://*.koraplus.com https://*.kooora.com https://*.kooorah.com https://*.yallapro.com https://*.yalla-shoot.com https://*.yalla-shoot.io https://*.yallashoot.com https://*.footlive.me https://*.sportinglive.co https://*.kora-star.tv https://*.korastar.tv https://*.streamiz.com http://localhost:4000 https://chillers.onrender.com https://*.chillers.onrender.com https://www.chillers.site https://*.chillers.site https://vercel.live https://api.themoviedb.org https://image.tmdb.org https://*.tmdb.org https://*.uqload.is https://*.uqload.vc https://*.uqload.ws https://*.uqload.to https://*.uqload.co https://*.uqload.net https://*.uqload.com https://*.uqload.io https://doodstream.com https://*.doodstream.com https://d000d.com https://*.d000d.com https://d0000d.com https://*.d0000d.com https://vidzy.cc https://*.vidzy.cc http://vidzy.cc http://*.vidzy.cc https://luluvid.com https://*.luluvid.com https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://*.adtrafficquality.google https://*.amagi.tv https://*.france24.com https://*.lcp.fr https://*.yacast.fr https://*.getaj.net https://*.wurl.com https://*.ott.tv5monde.com https://*.akamaized.net https://*.pluto.tv https://*.cloudfront.net https://*.nhkworld.jp http://amdlive-ch01.ctnd.com.edgesuite.net https://*.hayuhi.online https://*.sofast.tv https://*.stingray.com https://*.aynascope.net wss://tracker.webtorrent.dev wss://tracker.openwebtorrent.com https://tracker.openwebtorrent.com wss://tracker.btorrent.xyz wss://tracker.files.fm:7073 https://tracker.opentrackr.org:1337 wss://*.pusher.com https://*.pusher.com wss://*.pusherapp.com https://*.pusherapp.com https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://analytics.google.com https://*.analytics.google.com https://stats.g.doubleclick.net https://www.silent-basis.pro https://*.silent-basis.pro https://loyal-product.com; font-src 'self' data: https://vercel.live https://fonts.gstatic.com https://*.gstatic.com https://fonts.googleapis.com"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "autoplay=*, fullscreen=*, picture-in-picture=*, encrypted-media=*, gyroscope=*, accelerometer=*"
+        }
+      ],
+      "regex": "^(?:/(.*))(?:/)?$"
+    },
+    {
+      "source": "/live/sp/:matchId*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=30, stale-while-revalidate=300"
+        }
+      ],
+      "regex": "^/live/sp(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/live/lb/:matchId*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=30, stale-while-revalidate=300"
+        }
+      ],
+      "regex": "^/live/lb(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/api/live/embed-proxy",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; script-src * 'unsafe-inline' 'unsafe-eval' data: blob:; style-src * 'unsafe-inline' data:; font-src * data:; media-src * data: blob:; connect-src * data: blob:; img-src * data: blob:; frame-src *;"
+        }
+      ],
+      "regex": "^/api/live/embed-proxy(?:/)?$"
+    }
+  ],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [
+      {
+        "source": "/api/nextauth/:path*",
+        "destination": "/api/nextauth/:path*",
+        "regex": "^/api/nextauth(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+      },
+      {
+        "source": "/api/auth/signin/:path*",
+        "destination": "/api/nextauth/signin/:path*",
+        "regex": "^/api/auth/signin(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+      },
+      {
+        "source": "/api/auth/callback/:path*",
+        "destination": "/api/nextauth/callback/:path*",
+        "regex": "^/api/auth/callback(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+      },
+      {
+        "source": "/api/auth/session",
+        "destination": "/api/nextauth/session",
+        "regex": "^/api/auth/session(?:/)?$"
+      },
+      {
+        "source": "/api/auth/csrf",
+        "destination": "/api/nextauth/csrf",
+        "regex": "^/api/auth/csrf(?:/)?$"
+      },
+      {
+        "source": "/api/auth/providers",
+        "destination": "/api/nextauth/providers",
+        "regex": "^/api/auth/providers(?:/)?$"
+      },
+      {
+        "source": "/api/:path*",
+        "destination": "https://chillers-production-eace.up.railway.app/api/:path*",
+        "regex": "^/api(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+      }
+    ],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/admin/animes/[id]",
+      "regex": "^/admin/animes/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/animes/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/admin/series/[id]",
+      "regex": "^/admin/series/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/series/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/auth/[...nextauth]",
+      "regex": "^/api/auth/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPnextauth": "nxtPnextauth"
+      },
+      "namedRegex": "^/api/auth/(?<nxtPnextauth>.+?)(?:/)?$"
+    },
+    {
+      "page": "/api/nextauth/[...nextauth]",
+      "regex": "^/api/nextauth/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPnextauth": "nxtPnextauth"
+      },
+      "namedRegex": "^/api/nextauth/(?<nxtPnextauth>.+?)(?:/)?$"
+    },
+    {
+      "page": "/live/lb/[matchId]",
+      "regex": "^/live/lb/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPmatchId": "nxtPmatchId"
+      },
+      "namedRegex": "^/live/lb/(?<nxtPmatchId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/live/sp/[matchId]",
+      "regex": "^/live/sp/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPmatchId": "nxtPmatchId"
+      },
+      "namedRegex": "^/live/sp/(?<nxtPmatchId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/matches/[id]",
+      "regex": "^/matches/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/matches/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/matches/[id]/channels",
+      "regex": "^/matches/([^/]+?)/channels(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/matches/(?<nxtPid>[^/]+?)/channels(?:/)?$"
+    },
+    {
+      "page": "/media/[slug]",
+      "regex": "^/media/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/media/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/person/[id]",
+      "regex": "^/person/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/person/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/tv/[id]",
+      "regex": "^/tv/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/tv/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/tv/[id]/season/[seasonNumber]",
+      "regex": "^/tv/([^/]+?)/season/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid",
+        "nxtPseasonNumber": "nxtPseasonNumber"
+      },
+      "namedRegex": "^/tv/(?<nxtPid>[^/]+?)/season/(?<nxtPseasonNumber>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/watch/[id]",
+      "regex": "^/watch/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/watch/(?<nxtPid>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/about",
+      "regex": "^/about(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/about(?:/)?$"
+    },
+    {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/admin/add-media",
+      "regex": "^/admin/add\\-media(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/add\\-media(?:/)?$"
+    },
+    {
+      "page": "/admin/affiches",
+      "regex": "^/admin/affiches(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/affiches(?:/)?$"
+    },
+    {
+      "page": "/admin/analytics",
+      "regex": "^/admin/analytics(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/analytics(?:/)?$"
+    },
+    {
+      "page": "/admin/animes",
+      "regex": "^/admin/animes(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/animes(?:/)?$"
+    },
+    {
+      "page": "/admin/catalogue",
+      "regex": "^/admin/catalogue(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/catalogue(?:/)?$"
+    },
+    {
+      "page": "/admin/cron",
+      "regex": "^/admin/cron(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/cron(?:/)?$"
+    },
+    {
+      "page": "/admin/dead-links",
+      "regex": "^/admin/dead\\-links(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/dead\\-links(?:/)?$"
+    },
+    {
+      "page": "/admin/liens",
+      "regex": "^/admin/liens(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/liens(?:/)?$"
+    },
+    {
+      "page": "/admin/live",
+      "regex": "^/admin/live(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/live(?:/)?$"
+    },
+    {
+      "page": "/admin/login",
+      "regex": "^/admin/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/login(?:/)?$"
+    },
+    {
+      "page": "/admin/logs",
+      "regex": "^/admin/logs(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/logs(?:/)?$"
+    },
+    {
+      "page": "/admin/maintenance-liens",
+      "regex": "^/admin/maintenance\\-liens(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/maintenance\\-liens(?:/)?$"
+    },
+    {
+      "page": "/admin/movies",
+      "regex": "^/admin/movies(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/movies(?:/)?$"
+    },
+    {
+      "page": "/admin/notifications",
+      "regex": "^/admin/notifications(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/notifications(?:/)?$"
+    },
+    {
+      "page": "/admin/requests",
+      "regex": "^/admin/requests(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/requests(?:/)?$"
+    },
+    {
+      "page": "/admin/scrapper",
+      "regex": "^/admin/scrapper(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/scrapper(?:/)?$"
+    },
+    {
+      "page": "/admin/series",
+      "regex": "^/admin/series(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/series(?:/)?$"
+    },
+    {
+      "page": "/admin/settings",
+      "regex": "^/admin/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/settings(?:/)?$"
+    },
+    {
+      "page": "/admin/subscriptions",
+      "regex": "^/admin/subscriptions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/subscriptions(?:/)?$"
+    },
+    {
+      "page": "/admin/tmdb",
+      "regex": "^/admin/tmdb(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/tmdb(?:/)?$"
+    },
+    {
+      "page": "/admin/transactions",
+      "regex": "^/admin/transactions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/transactions(?:/)?$"
+    },
+    {
+      "page": "/admin/uqload",
+      "regex": "^/admin/uqload(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/uqload(?:/)?$"
+    },
+    {
+      "page": "/admin/users",
+      "regex": "^/admin/users(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/users(?:/)?$"
+    },
+    {
+      "page": "/api/afroland",
+      "regex": "^/api/afroland(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/afroland(?:/)?$"
+    },
+    {
+      "page": "/api/app-version",
+      "regex": "^/api/app\\-version(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/app\\-version(?:/)?$"
+    },
+    {
+      "page": "/api/indexnow",
+      "regex": "^/api/indexnow(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/indexnow(?:/)?$"
+    },
+    {
+      "page": "/api/live/embed-proxy",
+      "regex": "^/api/live/embed\\-proxy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/live/embed\\-proxy(?:/)?$"
+    },
+    {
+      "page": "/api/live/match-channels",
+      "regex": "^/api/live/match\\-channels(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/live/match\\-channels(?:/)?$"
+    },
+    {
+      "page": "/api/live/oha/channels",
+      "regex": "^/api/live/oha/channels(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/live/oha/channels(?:/)?$"
+    },
+    {
+      "page": "/api/live/oha/resolve",
+      "regex": "^/api/live/oha/resolve(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/live/oha/resolve(?:/)?$"
+    },
+    {
+      "page": "/api/live/proxy",
+      "regex": "^/api/live/proxy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/live/proxy(?:/)?$"
+    },
+    {
+      "page": "/api/og",
+      "regex": "^/api/og(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/og(?:/)?$"
+    },
+    {
+      "page": "/api/og/liveball",
+      "regex": "^/api/og/liveball(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/og/liveball(?:/)?$"
+    },
+    {
+      "page": "/api/requests",
+      "regex": "^/api/requests(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/requests(?:/)?$"
+    },
+    {
+      "page": "/api/subscriptions/global-state",
+      "regex": "^/api/subscriptions/global\\-state(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/subscriptions/global\\-state(?:/)?$"
+    },
+    {
+      "page": "/categories",
+      "regex": "^/categories(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/categories(?:/)?$"
+    },
+    {
+      "page": "/contact",
+      "regex": "^/contact(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/contact(?:/)?$"
+    },
+    {
+      "page": "/debug-download",
+      "regex": "^/debug\\-download(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/debug\\-download(?:/)?$"
+    },
+    {
+      "page": "/downloads",
+      "regex": "^/downloads(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/downloads(?:/)?$"
+    },
+    {
+      "page": "/live",
+      "regex": "^/live(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/live(?:/)?$"
+    },
+    {
+      "page": "/live/programmes",
+      "regex": "^/live/programmes(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/live/programmes(?:/)?$"
+    },
+    {
+      "page": "/live/tv",
+      "regex": "^/live/tv(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/live/tv(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/matches",
+      "regex": "^/matches(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/matches(?:/)?$"
+    },
+    {
+      "page": "/matches/test",
+      "regex": "^/matches/test(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/matches/test(?:/)?$"
+    },
+    {
+      "page": "/notifications",
+      "regex": "^/notifications(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/notifications(?:/)?$"
+    },
+    {
+      "page": "/offline",
+      "regex": "^/offline(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/offline(?:/)?$"
+    },
+    {
+      "page": "/privacy",
+      "regex": "^/privacy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/privacy(?:/)?$"
+    },
+    {
+      "page": "/profile",
+      "regex": "^/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/profile(?:/)?$"
+    },
+    {
+      "page": "/register",
+      "regex": "^/register(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/register(?:/)?$"
+    },
+    {
+      "page": "/robots.txt",
+      "regex": "^/robots\\.txt(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/robots\\.txt(?:/)?$"
+    },
+    {
+      "page": "/search",
+      "regex": "^/search(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/search(?:/)?$"
+    },
+    {
+      "page": "/sitemap.xml",
+      "regex": "^/sitemap\\.xml(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/sitemap\\.xml(?:/)?$"
+    },
+    {
+      "page": "/subscribe",
+      "regex": "^/subscribe(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/subscribe(?:/)?$"
+    },
+    {
+      "page": "/support",
+      "regex": "^/support(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/support(?:/)?$"
+    },
+    {
+      "page": "/test-channels",
+      "regex": "^/test\\-channels(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/test\\-channels(?:/)?$"
+    },
+    {
+      "page": "/test-download",
+      "regex": "^/test\\-download(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/test\\-download(?:/)?$"
+    },
+    {
+      "page": "/test-error",
+      "regex": "^/test\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/test\\-error(?:/)?$"
+    },
+    {
+      "page": "/test-lang",
+      "regex": "^/test\\-lang(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/test\\-lang(?:/)?$"
+    },
+    {
+      "page": "/test-player",
+      "regex": "^/test\\-player(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/test\\-player(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Heart, Camera, Info, Envelope, ShieldCheckered, Play, Bell } from '@phosphor-icons/react';
+import { Heart, Camera, Info, Envelope, ShieldCheckered, Play, Bell, Snowflake } from '@phosphor-icons/react';
 import DownloadApkButton from "./DownloadApkButton";
 
 export default function Footer() {
@@ -19,7 +19,7 @@ export default function Footer() {
   // Server always renders the footer; client hides it via style when standalone.
   return (
     <footer
-      className="w-full bg-brand-dark border-t border-brand-border mt-auto transition-colors duration-300"
+      className="relative w-full bg-brand-dark border-t border-brand-border mt-auto transition-colors duration-300 christmas-footer-garland"
       style={isStandalone ? { display: "none" } : undefined}
     >
       <div className="mx-auto px-4 sm:px-8 md:px-12 lg:px-[4%] py-12 space-y-12">
@@ -29,8 +29,11 @@ export default function Footer() {
 
           {/* Brand Info */}
           <div className="space-y-4">
-            <h2 className="text-xl font-black tracking-wider text-foreground">
-              CHILL<span className="text-brand-primary">ERS</span>
+            <h2 className="inline-flex items-center gap-1.5 text-xl font-black tracking-wider text-foreground">
+              <span>
+                CHILL<span className="text-brand-primary">ERS</span>
+              </span>
+              <Snowflake className="h-4 w-4 text-sky-300/80" weight="duotone" aria-hidden="true" />
             </h2>
             <p className="text-xs text-brand-text-muted font-light leading-relaxed max-w-xs">
               L{"'"}expérience ultime du streaming gratuit. Films, séries, anime — accès instantané, zéro pub.

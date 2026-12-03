@@ -2,18 +2,18 @@ import { LitElement, html, css } from 'lit';
 import { property, state } from 'lit/decorators.js';
 
 export class ChillersContinueCard extends LitElement {
-  @property({ attribute: 'item-id' }) itemId: string | number = '';
-  @property() title = '';
-  @property({ attribute: 'backdrop-url' }) backdropUrl?: string;
-  @property({ attribute: 'poster-url' }) posterUrl?: string;
-  @property({ type: Number }) progress = 0; // 0-100 percentage
-  @property({ attribute: 'episode-name' }) episodeName?: string;
-  @property({ attribute: 'remaining-time' }) remainingTime = '';
-  @property({ attribute: 'details-url' }) detailsUrl?: string;
+  @property({ attribute: 'item-id' }) declare itemId: string | number;
+  @property() declare title: string;
+  @property({ attribute: 'backdrop-url' }) declare backdropUrl?: string;
+  @property({ attribute: 'poster-url' }) declare posterUrl?: string;
+  @property({ type: Number }) declare progress: number;
+  @property({ attribute: 'episode-name' }) declare episodeName?: string;
+  @property({ attribute: 'remaining-time' }) declare remainingTime: string;
+  @property({ attribute: 'details-url' }) declare detailsUrl?: string;
 
-  @state() private hovered = false;
-  @state() private imageLoaded = false;
-  @state() private glarePos = { x: 50, y: 50 };
+  @state() private declare hovered: boolean;
+  @state() private declare imageLoaded: boolean;
+  @state() private declare glarePos: { x: number; y: number };
 
   static styles = css`
     :host {
@@ -267,6 +267,18 @@ export class ChillersContinueCard extends LitElement {
       }
     }
   `;
+
+  constructor() {
+    super();
+    // Initialize default values
+    this.itemId = '';
+    this.title = '';
+    this.progress = 0;
+    this.remainingTime = '';
+    this.hovered = false;
+    this.imageLoaded = false;
+    this.glarePos = { x: 50, y: 50 };
+  }
 
   private getImageUrl(src: string | undefined, width: number): string {
     if (!src) return '';

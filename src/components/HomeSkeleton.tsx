@@ -1,4 +1,5 @@
 import React from "react";
+import { Snowflake } from "@phosphor-icons/react/dist/ssr";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
 
 export default function HomeSkeleton() {
@@ -20,7 +21,9 @@ export default function HomeSkeleton() {
         {/* Center-Right Play Button Skeleton */}
         <div className="absolute top-1/2 right-[5%] sm:right-[10%] md:right-[15%] -translate-y-1/2 z-20">
           <div className="flex h-14 w-14 sm:h-20 sm:w-20 md:h-24 md:w-24 items-center justify-center rounded-full bg-brand-primary/20 border border-brand-primary/40 backdrop-blur-sm animate-pulse">
-            <div className="h-10 w-10 sm:h-14 sm:w-14 md:h-16 md:w-16 rounded-full bg-brand-primary/60" />
+            <div className="flex h-10 w-10 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center rounded-full bg-brand-primary/60 christmas-hero-play">
+              <Snowflake className="h-5 w-5 sm:h-7 sm:w-7 text-white/80 animate-pulse" aria-hidden="true" />
+            </div>
           </div>
         </div>
 
