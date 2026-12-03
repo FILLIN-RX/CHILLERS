@@ -62,6 +62,19 @@ declare module 'react' {
         'match-url'?: string;
         class?: string;
       };
+      'chillers-top10-card': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        rank?: number;
+        'item-id'?: string;
+        title?: string;
+        'poster-url'?: string;
+        year?: string;
+        'is-premium'?: boolean;
+        'details-url'?: string;
+        class?: string;
+      };
     }
   }
 }

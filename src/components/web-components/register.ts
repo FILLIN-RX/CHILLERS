@@ -2,6 +2,7 @@ let registrationPromise: Promise<void> | null = null;
 let continueCardRegistrationPromise: Promise<void> | null = null;
 let videoPlayerRegistrationPromise: Promise<void> | null = null;
 let sportsMatchRegistrationPromise: Promise<void> | null = null;
+let top10CardRegistrationPromise: Promise<void> | null = null;
 
 export function registerChillersWebComponents() {
   if (typeof window === 'undefined') return;
@@ -73,4 +74,22 @@ export function registerChillersSportsMatch() {
     });
   
   return sportsMatchRegistrationPromise;
+}
+
+export function registerChillersTop10Card() {
+  if (typeof window === 'undefined') return;
+  if (top10CardRegistrationPromise) return top10CardRegistrationPromise;
+  
+  top10CardRegistrationPromise = import('./chillers-top10-card')
+    .then(({ ChillersTop10Card }) => {
+      if (!customElements.get('chillers-top10-card')) {
+        customElements.define('chillers-top10-card', ChillersTop10Card);
+      }
+    })
+    .catch(err => {
+      console.error('Failed to register chillers-top10-card:', err);
+      top10CardRegistrationPromise = null; // Allow retry on failure
+    });
+  
+  return top10CardRegistrationPromise;
 }

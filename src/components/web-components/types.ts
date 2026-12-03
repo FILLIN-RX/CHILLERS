@@ -84,3 +84,17 @@ export interface ChillersSportsMatchProps {
 export interface ChillersMatchClickEvent extends CustomEvent {
   detail: { matchId: string; matchUrl: string };
 }
+
+export interface ChillersTop10CardProps {
+  rank: number;
+  itemId: string | number;
+  title: string;
+  posterUrl?: string;
+  year?: number | string;
+  isPremium?: boolean;
+  detailsUrl?: string;
+}
+
+export interface ChillersTop10ClickEvent extends CustomEvent {
+  detail: { itemId: string | number; rank: number; detailsUrl: string };
+}

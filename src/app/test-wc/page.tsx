@@ -5,6 +5,7 @@ import ChillersCardWrapper from '@/components/web-components/chillers-card-wrapp
 import ChillersContinueCardWrapper from '@/components/web-components/chillers-continue-card-wrapper';
 import ChillersVideoPlayerWrapper from '@/components/web-components/wrappers/ChillersVideoPlayerWrapper';
 import ChillersSportsMatchWrapper from '@/components/web-components/wrappers/ChillersSportsMatchWrapper';
+import ChillersTop10CardWrapper from '@/components/web-components/wrappers/ChillersTop10CardWrapper';
 import { preloadOnIdle } from '@/lib/web-components-loader';
 
 const MOCK_CARDS = [
@@ -149,6 +150,99 @@ const MOCK_SPORTS_MATCHES = [
   },
 ];
 
+const MOCK_TOP10_ITEMS = [
+  {
+    rank: 1,
+    itemId: 'top10-001',
+    title: 'Spider-Man: Across the Spider-Verse',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
+    year: 2023,
+    isPremium: true,
+    detailsUrl: '/watch/569094?type=movie',
+  },
+  {
+    rank: 2,
+    itemId: 'top10-002',
+    title: 'Oppenheimer',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',
+    year: 2023,
+    isPremium: false,
+    detailsUrl: '/watch/872585?type=movie',
+  },
+  {
+    rank: 3,
+    itemId: 'top10-003',
+    title: 'Barbie',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg',
+    year: 2023,
+    isPremium: true,
+    detailsUrl: '/watch/346698?type=movie',
+  },
+  {
+    rank: 4,
+    itemId: 'top10-004',
+    title: 'The Super Mario Bros. Movie',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/qNBAXBIQlnOThrVvA6mA2B5ggV6.jpg',
+    year: 2023,
+    isPremium: false,
+    detailsUrl: '/watch/502356?type=movie',
+  },
+  {
+    rank: 5,
+    itemId: 'top10-005',
+    title: 'Guardians of the Galaxy Vol. 3',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/r2J02Z2OpNTctfOSN1Ydgii51I3.jpg',
+    year: 2023,
+    isPremium: false,
+    detailsUrl: '/watch/447365?type=movie',
+  },
+  {
+    rank: 6,
+    itemId: 'top10-006',
+    title: 'John Wick: Chapter 4',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg',
+    year: 2023,
+    isPremium: true,
+    detailsUrl: '/watch/603692?type=movie',
+  },
+  {
+    rank: 7,
+    itemId: 'top10-007',
+    title: 'Avatar: The Way of Water',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg',
+    year: 2022,
+    isPremium: false,
+    detailsUrl: '/watch/76600?type=movie',
+  },
+  {
+    rank: 8,
+    itemId: 'top10-008',
+    title: 'Fast X',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/fiVW06jE7z9YnO4trhaMEdclSiC.jpg',
+    year: 2023,
+    isPremium: true,
+    detailsUrl: '/watch/385687?type=movie',
+  },
+  {
+    rank: 9,
+    itemId: 'top10-009',
+    title: 'The Little Mermaid',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/ym1dxyOk4jFcSl4Q2zmRrA5BEEN.jpg',
+    year: 2023,
+    isPremium: false,
+    detailsUrl: '/watch/447277?type=movie',
+  },
+  {
+    rank: 10,
+    itemId: 'top10-010',
+    title: 'Ant-Man and the Wasp: Quantumania',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/ngl2FKBlU4fhbdsrtdom9LVLBXw.jpg',
+    year: 2023,
+    isPremium: false,
+    detailsUrl: '/watch/640146?type=movie',
+  },
+];
+
 function PerformancePanel() {
   const [fps, setFps] = useState<number>(0);
   const [renderCount, setRenderCount] = useState(0);
@@ -225,6 +319,10 @@ export default function TestWebComponentsPage() {
 
   const handleMatchClick = (detail: { matchId: string; matchUrl: string }) => {
     setLastEvent(`Match Click: ID ${detail.matchId} URL: ${detail.matchUrl}`);
+  };
+
+  const handleTop10Click = (detail: { itemId: string | number; rank: number; detailsUrl: string }) => {
+    setLastEvent(`Top 10 Click: Rank ${detail.rank} - ID ${detail.itemId} - URL: ${detail.detailsUrl}`);
   };
 
   const handleVideoPlay = (detail: { currentTime: number; duration: number }) => {
@@ -381,6 +479,29 @@ export default function TestWebComponentsPage() {
               full component re-render.
             </p>
           </div>
+        </div>
+
+        <div>
+          <h2 className="text-2xl font-bold mb-4">Top 10 Ranking Cards (10 cards)</h2>
+          <p className="text-zinc-400 text-sm mb-4">
+            Replicates the unique Top10Row design: large outlined rank number (1-10) with semi-transparent fill
+            and thick white stroke, poster image overlapping the rank with negative margin, hover effects on both
+            rank and poster, info overlay with title/year, and VIP premium badge for select items.
+          </p>
+          <ReactRenderCounter />
+          <div className="flex gap-4 sm:gap-6 overflow-x-auto no-scrollbar px-1 pt-3 pb-6">
+            {MOCK_TOP10_ITEMS.map((item) => (
+              <ChillersTop10CardWrapper
+                key={item.itemId}
+                {...item}
+                onClick={handleTop10Click}
+              />
+            ))}
+          </div>
+          <p className="text-zinc-400 text-sm mt-2">
+            Hover over cards to see: rank stroke thicken and become more opaque, poster scale slightly,
+            and info overlay fade in with title and year. Premium items display a VIP gradient badge.
+          </p>
         </div>
 
         <div className="bg-zinc-900 p-6 rounded-lg">
