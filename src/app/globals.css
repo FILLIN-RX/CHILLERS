@@ -285,19 +285,21 @@ body {
   background-position: center;
   background-repeat: no-repeat;
   overflow: hidden;
+  color: white;
 }
 
 .christmas-button-bg::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.5);
   z-index: 0;
 }
 
 .christmas-button-bg > * {
   position: relative;
   z-index: 1;
+  color: white;
 }
 
 .christmas-footer-garland::before {

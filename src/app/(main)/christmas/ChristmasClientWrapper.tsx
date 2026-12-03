@@ -308,19 +308,19 @@ export default function ChristmasClientWrapper({
           {/* SUGGESTION BOTTOM SHEET - Design system propre */}
           {showSuggestion && suggestedMovie && (
             <div 
-              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 flex items-end sm:items-center sm:justify-center sm:p-4"
               onClick={() => setShowSuggestion(false)}
             >
               <div 
-                className="absolute bottom-0 left-0 right-0 bg-zinc-900 rounded-t-3xl shadow-2xl animate-in slide-in-from-bottom duration-300"
+                className="w-full sm:max-w-2xl bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-300"
                 onClick={(e) => e.stopPropagation()}
               >
-                {/* Handle bar */}
-                <div className="flex justify-center pt-3 pb-2">
+                {/* Handle bar (mobile only) */}
+                <div className="flex justify-center pt-3 pb-2 sm:hidden">
                   <div className="w-12 h-1 bg-zinc-700 rounded-full" />
                 </div>
 
-                <div className="p-6 max-h-[85vh] overflow-y-auto">
+                <div className="p-6 max-h-[85vh] sm:max-h-[80vh] overflow-y-auto">
                   <div className="flex flex-col sm:flex-row gap-6">
                     {/* Poster */}
                     <div className="flex-shrink-0 w-40 mx-auto sm:mx-0">
@@ -422,7 +422,7 @@ export default function ChristmasClientWrapper({
             {/* Popular Christmas Movies */}
             {!popularReady ? (
               <RowSkeleton title="Films de Noël populaires" />
-            ) : popularChristmas.length > 0 ? (
+            ) : filteredPopular.length > 0 ? (
               <ScrollRow title="Films de Noël populaires" festive={true} accentColor="primary">
                 {filteredPopular.map((item) => {
                   const badge = getAudioBadge(item);
@@ -453,7 +453,7 @@ export default function ChristmasClientWrapper({
             {/* Christmas Comedies */}
             {!comediesReady ? (
               <RowSkeleton title="Comédies de Noël" />
-            ) : christmasComedies.length > 0 ? (
+            ) : filteredComedies.length > 0 ? (
               <ScrollRow title="Comédies de Noël" festive={true} accentColor="primary">
                 {filteredComedies.map((item) => {
                   const badge = getAudioBadge(item);
@@ -484,7 +484,7 @@ export default function ChristmasClientWrapper({
             {/* Christmas Classics */}
             {!classicsReady ? (
               <RowSkeleton title="Classiques de Noël" />
-            ) : christmasClassics.length > 0 ? (
+            ) : filteredClassics.length > 0 ? (
               <ScrollRow title="Classiques de Noël" festive={true} accentColor="primary">
                 {filteredClassics.map((item) => {
                   const badge = getAudioBadge(item);
@@ -515,7 +515,7 @@ export default function ChristmasClientWrapper({
             {/* Christmas Series */}
             {!seriesReady ? (
               <RowSkeleton title="Séries de Noël" />
-            ) : christmasSeries.length > 0 ? (
+            ) : filteredSeries.length > 0 ? (
               <ScrollRow title="Séries de Noël" festive={true} accentColor="secondary">
                 {filteredSeries.map((item) => {
                   const badge = getAudioBadge(item);
