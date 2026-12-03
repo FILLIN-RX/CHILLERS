@@ -16,7 +16,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { acquireModalScrollLock, releaseModalScrollLock } from "@/lib/modalScrollLock";
 import ChillersCardWrapper from "./web-components/chillers-card-wrapper";
 import UserAvatar from "./UserAvatar";
-import { searchTMDBForRequest } from "@/services/media";
+import { searchTMDBForRequest, getChristmasMovies } from "@/services/media";
 
 // La modale de demande n'est utile qu'en cas de recherche approfondie :
 // on la sort du chunk initial pour ne pas ralentir l'ouverture de la recherche.
@@ -46,6 +46,10 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
   // Suggestions (tendances + genres) chargées après le premier rendu : la barre
   // de recherche et la saisie passent avant le contenu secondaire.
   const [contentReady, setContentReady] = useState(false);
+  const [showAllChristmas, setShowAllChristmas] = useState(false);
+  const [allChristmasMovies, setAllChristmasMovies] = useState<MovieOrShow[]>([]);
+  const [christmasPage, setChristmasPage] = useState(1);
+  const [loadingMoreChristmas, setLoadingMoreChristmas] = useState(false);
   const search = useSearchSuggestions("");
   const trendingQuery = useTrendingMovies({ enabled: isOpen && contentReady });
   const genresQuery = useMovieGenres({ enabled: isOpen && contentReady });
@@ -127,6 +131,40 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
       setDeepSearchState("done");
     } catch {
       setDeepSearchState("error");
+    }
+  };
+
+  const loadAllChristmasMovies = async () => {
+    setShowAllChristmas(true);
+    setLoadingMoreChristmas(true);
+    try {
+      // Load first 3 pages at once for a good initial set
+      const [page1, page2, page3] = await Promise.all([
+        getChristmasMovies(1),
+        getChristmasMovies(2),
+        getChristmasMovies(3),
+      ]);
+      setAllChristmasMovies([...page1, ...page2, ...page3]);
+      setChristmasPage(3);
+    } catch (error) {
+      console.error("Failed to load Christmas movies:", error);
+    } finally {
+      setLoadingMoreChristmas(false);
+    }
+  };
+
+  const loadMoreChristmasMovies = async () => {
+    if (loadingMoreChristmas) return;
+    setLoadingMoreChristmas(true);
+    try {
+      const nextPage = christmasPage + 1;
+      const moreMovies = await getChristmasMovies(nextPage);
+      setAllChristmasMovies((prev) => [...prev, ...moreMovies]);
+      setChristmasPage(nextPage);
+    } catch (error) {
+      console.error("Failed to load more Christmas movies:", error);
+    } finally {
+      setLoadingMoreChristmas(false);
     }
   };
 
@@ -237,7 +275,80 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
 
       {/* ── Corps (Tendances / Genres / Résultats) ────────────────── */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-16 xl:px-20 py-5 sm:py-8 pb-28 sm:pb-14 overscroll-contain">
-        {search.query.trim() === "" ? (
+        {showAllChristmas ? (
+          /* Vue : Tous les films de Noël */
+          <div className="max-w-8xl mx-auto space-y-5">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowAllChristmas(false)}
+                className="flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-all cursor-pointer"
+                aria-label="Retour"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                <Snowflake className="h-6 w-6 text-red-500" />
+                <span>Films de Noël</span>
+              </h2>
+            </div>
+
+            <p className="text-sm text-white/50 font-medium">
+              <span className="text-white font-bold">{allChristmasMovies.length}</span> films disponibles
+            </p>
+
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 gap-4 sm:gap-5 lg:gap-6">
+              {allChristmasMovies.map((m) => {
+                const badge = m.langueAudio && m.langueAudio !== "UNKNOWN"
+                  ? (m.isFrenchAudio ? "VF" : m.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const type = m.type === "series" ? "SÉRIE" : m.type === "anime" ? "ANIME" : "FILM";
+                const detailsUrl = m.type === "series" || m.type === "anime" ? `/tv/${m.id}` : `/media/${m.id}`;
+                
+                return (
+                  <ChillersCardWrapper
+                    key={m.id}
+                    movieId={m.id}
+                    title={m.title}
+                    posterUrl={m.posterUrl}
+                    backdropUrl={m.backdropUrl}
+                    rating={m.rating}
+                    year={m.year}
+                    type={type}
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) => {
+                      const typeParam = m.type === "series" || m.type === "anime" ? "tv" : "movie";
+                      router.push(`/watch/${m.id}?type=${typeParam}`);
+                    }}
+                    onDetails={(detail) => goToDetail(m)}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Bouton Charger plus */}
+            <div className="flex justify-center pt-6">
+              <button
+                onClick={loadMoreChristmasMovies}
+                disabled={loadingMoreChristmas}
+                className="flex items-center gap-2 px-6 py-3 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 hover:border-red-500/50 text-sm font-semibold text-red-100 hover:text-white transition-all cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loadingMoreChristmas ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    <span>Chargement...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Charger plus</span>
+                    <Snowflake className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        ) : search.query.trim() === "" ? (
           <div className="max-w-8xl mx-auto space-y-10 sm:space-y-12">
             {/* Suggestions : cartes de films qui remplissent l'espace */}
             {trendingMovies.length > 0 && (
@@ -288,10 +399,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                     <span>Films de Noël</span>
                   </h3>
                   <button
-                    onClick={() => {
-                      router.push("/christmas");
-                      onClose();
-                    }}
+                    onClick={loadAllChristmasMovies}
                     className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 hover:border-red-500/50 text-xs sm:text-sm font-semibold text-red-100 hover:text-white transition-all cursor-pointer active:scale-95"
                   >
                     <span>Voir tout</span>
