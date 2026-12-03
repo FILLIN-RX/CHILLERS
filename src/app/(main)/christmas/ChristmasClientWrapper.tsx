@@ -442,217 +442,54 @@ export default function ChristmasClientWrapper({
             </div>
           )}
 
-          {/* CONTENT SECTIONS - Rows comme la home */}
-          <div className="max-w-full mx-auto px-2 lg:px-3 space-y-8">
-            {/* Popular Christmas Movies */}
+          {/* CONTENT SECTIONS - Grille paginée avec infinite scroll */}
+          <div className="max-w-full mx-auto px-2 lg:px-3">
+            {/* Grid de tous les films de Noël */}
             {!popularReady ? (
-              <RowSkeleton title="Films de Noël populaires" />
-            ) : filteredPopular.length > 0 ? (
-              <ScrollRow title="Films de Noël populaires" festive={true} accentColor="primary">
-                {filteredPopular.map((item) => {
-                  const badge = getAudioBadge(item);
-                  const type = getTypeBadge(item);
-                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                  
-                  return (
-                    <ChillersCardWrapper
-                      key={item.id}
-                      movieId={item.id}
-                      title={item.title}
-                      posterUrl={item.posterUrl}
-                      backdropUrl={item.backdropUrl}
-                      rating={item.rating}
-                      year={item.year}
-                      type={type}
-                      badge={badge}
-                      variant="poster"
-                      detailsUrl={detailsUrl}
-                      onPlay={() => handleWatchNow(item)}
-                      onDetails={() => handleOpenDetails(item)}
-                    />
-                  );
-                })}
-              </ScrollRow>
-            ) : null}
-
-            {/* Christmas Comedies */}
-            {!comediesReady ? (
-              <RowSkeleton title="Comédies de Noël" />
-            ) : filteredComedies.length > 0 ? (
-              <ScrollRow title="Comédies de Noël" festive={true} accentColor="primary">
-                {filteredComedies.map((item) => {
-                  const badge = getAudioBadge(item);
-                  const type = getTypeBadge(item);
-                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                  
-                  return (
-                    <ChillersCardWrapper
-                      key={item.id}
-                      movieId={item.id}
-                      title={item.title}
-                      posterUrl={item.posterUrl}
-                      backdropUrl={item.backdropUrl}
-                      rating={item.rating}
-                      year={item.year}
-                      type={type}
-                      badge={badge}
-                      variant="poster"
-                      detailsUrl={detailsUrl}
-                      onPlay={() => handleWatchNow(item)}
-                      onDetails={() => handleOpenDetails(item)}
-                    />
-                  );
-                })}
-              </ScrollRow>
-            ) : null}
-
-            {/* Christmas Classics */}
-            {!classicsReady ? (
-              <RowSkeleton title="Classiques de Noël" />
-            ) : filteredClassics.length > 0 ? (
-              <ScrollRow title="Classiques de Noël" festive={true} accentColor="primary">
-                {filteredClassics.map((item) => {
-                  const badge = getAudioBadge(item);
-                  const type = getTypeBadge(item);
-                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                  
-                  return (
-                    <ChillersCardWrapper
-                      key={item.id}
-                      movieId={item.id}
-                      title={item.title}
-                      posterUrl={item.posterUrl}
-                      backdropUrl={item.backdropUrl}
-                      rating={item.rating}
-                      year={item.year}
-                      type={type}
-                      badge={badge}
-                      variant="poster"
-                      detailsUrl={detailsUrl}
-                      onPlay={() => handleWatchNow(item)}
-                      onDetails={() => handleOpenDetails(item)}
-                    />
-                  );
-                })}
-              </ScrollRow>
-            ) : null}
-
-            {/* Christmas Series */}
-            {!seriesReady ? (
-              <RowSkeleton title="Séries de Noël" />
-            ) : filteredSeries.length > 0 ? (
-              <ScrollRow title="Séries de Noël" festive={true} accentColor="secondary">
-                {filteredSeries.map((item) => {
-                  const badge = getAudioBadge(item);
-                  const type = getTypeBadge(item);
-                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                  
-                  return (
-                    <ChillersCardWrapper
-                      key={item.id}
-                      movieId={item.id}
-                      title={item.title}
-                      posterUrl={item.posterUrl}
-                      backdropUrl={item.backdropUrl}
-                      rating={item.rating}
-                      year={item.year}
-                      type={type}
-                      badge={badge}
-                      variant="poster"
-                      detailsUrl={detailsUrl}
-                      onPlay={() => handleWatchNow(item)}
-                      onDetails={() => handleOpenDetails(item)}
-                    />
-                  );
-                })}
-              </ScrollRow>
-            ) : null}
-
-            {/* Films de Noël pour toute la famille */}
-            {popularReady && filteredFamily.length > 0 && (
-              <ScrollRow title="🎅 Pour toute la famille" festive={true} accentColor="primary">
-                {filteredFamily.map((item) => {
-                  const badge = getAudioBadge(item);
-                  const type = getTypeBadge(item);
-                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                  
-                  return (
-                    <ChillersCardWrapper
-                      key={item.id}
-                      movieId={item.id}
-                      title={item.title}
-                      posterUrl={item.posterUrl}
-                      backdropUrl={item.backdropUrl}
-                      rating={item.rating}
-                      year={item.year}
-                      type={type}
-                      badge={badge}
-                      variant="poster"
-                      detailsUrl={detailsUrl}
-                      onPlay={() => handleWatchNow(item)}
-                      onDetails={() => handleOpenDetails(item)}
-                    />
-                  );
-                })}
-              </ScrollRow>
-            )}
-
-            {/* Films de Noël récents */}
-            {popularReady && filteredRecent.length > 0 && (
-              <ScrollRow title="🎄 Nouveaux films de Noël" festive={true} accentColor="secondary">
-                {filteredRecent.map((item) => {
-                  const badge = getAudioBadge(item);
-                  const type = getTypeBadge(item);
-                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                  
-                  return (
-                    <ChillersCardWrapper
-                      key={item.id}
-                      movieId={item.id}
-                      title={item.title}
-                      posterUrl={item.posterUrl}
-                      backdropUrl={item.backdropUrl}
-                      rating={item.rating}
-                      year={item.year}
-                      type={type}
-                      badge={badge}
-                      variant="poster"
-                      detailsUrl={detailsUrl}
-                      onPlay={() => handleWatchNow(item)}
-                      onDetails={() => handleOpenDetails(item)}
-                    />
-                  );
-                })}
-              </ScrollRow>
-            )}
-
-            {/* Films d'animation de Noël */}
-            {popularReady && filteredAnimated.length > 0 && (
-              <ScrollRow title="✨ Films d'animation" festive={true} accentColor="primary">
-                {filteredAnimated.map((item) => {
-                  const badge = getAudioBadge(item);
-                  const type = getTypeBadge(item);
-                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                  
-                  return (
-                    <ChillersCardWrapper
-                      key={item.id}
-                      movieId={item.id}
-                      title={item.title}
-                      posterUrl={item.posterUrl}
-                      backdropUrl={item.backdropUrl}
-                      rating={item.rating}
-                      year={item.year}
-                      type={type}
-                      badge={badge}
-                      variant="poster"
-                      detailsUrl={detailsUrl}
-                      onPlay={() => handleWatchNow(item)}
-                      onDetails={() => handleOpenDetails(item)}
-                    />
-                  );
-                })}
-              </ScrollRow>
+              <div className="space-y-4">
+                <div className="h-8 w-48 bg-zinc-800 rounded animate-pulse" />
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4 lg:gap-5">
+                  {Array.from({ length: 24 }).map((_, i) => (
+                    <MovieCardSkeleton key={i} variant="poster" />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
+                <h2 className="text-xl sm:text-2xl font-bold text-white mb-6 flex items-center gap-3">
+                  <span className="h-4 w-1.5 bg-gradient-to-b from-red-500 via-amber-400 to-emerald-400 rounded-full" />
+                  <Snowflake className="h-6 w-6 text-red-500" />
+                  <span>Tous les films de Noël</span>
+                </h2>
+                
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4 lg:gap-5">
+                  {[...filteredPopular, ...filteredComedies, ...filteredClassics, ...filteredSeries, ...filteredFamily, ...filteredRecent, ...filteredAnimated]
+                    .filter((item, index, self) => self.findIndex(i => i.id === item.id) === index)
+                    .map((item) => {
+                      const badge = getAudioBadge(item);
+                      const type = getTypeBadge(item);
+                      const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                      
+                      return (
+                        <ChillersCardWrapper
+                          key={item.id}
+                          movieId={item.id}
+                          title={item.title}
+                          posterUrl={item.posterUrl}
+                          backdropUrl={item.backdropUrl}
+                          rating={item.rating}
+                          year={item.year}
+                          type={type}
+                          badge={badge}
+                          variant="grid-poster"
+                          detailsUrl={detailsUrl}
+                          onPlay={() => handleWatchNow(item)}
+                          onDetails={() => handleOpenDetails(item)}
+                        />
+                      );
+                    })}
+                </div>
+              </>
             )}
           </div>
         </div>
