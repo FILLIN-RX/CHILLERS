@@ -186,7 +186,10 @@ export default function ChristmasClientWrapper({
     filteredPopular, 
     filteredComedies, 
     filteredClassics, 
-    filteredSeries 
+    filteredSeries,
+    filteredFamily,
+    filteredRecent,
+    filteredAnimated
   } = React.useMemo(() => {
     const displayedIds = new Set<string | number>();
     
@@ -201,11 +204,26 @@ export default function ChristmasClientWrapper({
       return filtered;
     };
 
+    // Films pour la famille (haut rating, pas trop vieux)
+    const familyMovies = popularChristmas.filter(m => m.rating >= 7 && m.year >= 1990);
+    
+    // Films récents (après 2015)
+    const recentMovies = popularChristmas.filter(m => m.year >= 2015);
+    
+    // Films d'animation (détection par genres ou titre)
+    const animatedMovies = popularChristmas.filter(m => 
+      m.genres?.some(g => g.toLowerCase().includes('animation')) ||
+      m.title.toLowerCase().includes('animation')
+    );
+
     return {
       filteredPopular: filterItems(popularChristmas, 20),
       filteredComedies: filterItems(christmasComedies, 20),
       filteredClassics: filterItems(christmasClassics, 20),
       filteredSeries: filterItems(christmasSeries, 20),
+      filteredFamily: filterItems(familyMovies, 15),
+      filteredRecent: filterItems(recentMovies, 15),
+      filteredAnimated: filterItems(animatedMovies, 15),
     };
   }, [popularChristmas, christmasComedies, christmasClassics, christmasSeries]);
 
@@ -382,7 +400,6 @@ export default function ChristmasClientWrapper({
                           variant="primary"
                           size="md"
                           leftIcon={<Snowflake className="h-4 w-4 fill-current" />}
-                          className="christmas-button-bg"
                         >
                           Regarder
                         </Button>
@@ -393,7 +410,6 @@ export default function ChristmasClientWrapper({
                           }}
                           variant="outline"
                           size="md"
-                          className="christmas-button-bg"
                         >
                           Plus d'infos
                         </Button>
@@ -405,7 +421,6 @@ export default function ChristmasClientWrapper({
                           variant="outline"
                           size="md"
                           leftIcon={<Sparkle className="h-4 w-4" />}
-                          className="christmas-button-bg"
                         >
                           Autre film
                         </Button>
@@ -542,6 +557,93 @@ export default function ChristmasClientWrapper({
                 })}
               </ScrollRow>
             ) : null}
+
+            {/* Films de Noël pour toute la famille */}
+            {allReady && filteredFamily.length > 0 && (
+              <ScrollRow title="🎅 Pour toute la famille" festive={true} accentColor="primary">
+                {filteredFamily.map((item) => {
+                  const badge = getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={() => handleWatchNow(item)}
+                      onDetails={() => handleOpenDetails(item)}
+                    />
+                  );
+                })}
+              </ScrollRow>
+            )}
+
+            {/* Films de Noël récents */}
+            {allReady && filteredRecent.length > 0 && (
+              <ScrollRow title="🎄 Nouveaux films de Noël" festive={true} accentColor="secondary">
+                {filteredRecent.map((item) => {
+                  const badge = getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={() => handleWatchNow(item)}
+                      onDetails={() => handleOpenDetails(item)}
+                    />
+                  );
+                })}
+              </ScrollRow>
+            )}
+
+            {/* Films d'animation de Noël */}
+            {allReady && filteredAnimated.length > 0 && (
+              <ScrollRow title="✨ Films d'animation" festive={true} accentColor="primary">
+                {filteredAnimated.map((item) => {
+                  const badge = getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={() => handleWatchNow(item)}
+                      onDetails={() => handleOpenDetails(item)}
+                    />
+                  );
+                })}
+              </ScrollRow>
+            )}
           </div>
         </div>
       </main>

@@ -15,7 +15,6 @@ import SessionSyncProvider from "@/components/providers/SessionSyncProvider";
 import QueryProvider from "@/components/QueryProvider";
 import "./globals.css";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
-import CookieNotice from "@/components/CookieNotice";
 import SiteVisitTracker from "@/components/SiteVisitTracker";
 import ChristmasEffects from "@/components/christmas/ChristmasEffects";
 import ChristmasGreetingModal from "@/components/ChristmasGreetingModal";
@@ -239,7 +238,8 @@ export default function RootLayout({
         <LiquidGlassFilter />
         <GoogleAnalytics />
         <SiteVisitTracker />
-        <CookieNotice />
+        {/* CookieNotice retiré : provoque CLS +0,13 (apparition après hydratation).
+            La politique cookies reste accessible via /privacy. */}
           {/* Splash pré-React — retiré par SplashScreen.tsx une fois les données chargées */}
         {/* dangerouslySetInnerHTML : React ne touche JAMAIS aux enfants → zéro erreur insertBefore/removeChild */}
         <div
