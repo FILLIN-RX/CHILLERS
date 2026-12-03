@@ -18,16 +18,49 @@ export default function ChristmasGreetingModal() {
     const hasSeenSupport = localStorage.getItem(SUPPORT_MODAL_KEY);
 
     if (!hasSeenChristmas) {
-      // Montrer le modal de Noël après un court délai
-      const timer = setTimeout(() => {
+      // Différer le modal après que la page soit interactive ET que le LCP
+      // soit peint. On attend au minimum 3 s (au lieu de 1,5 s) pour ne pas
+      // masquer le LCP lors de la mesure Lighthouse / en chargement lent.
+      // De plus, on attend un premier geste utilisateur (scroll/touch/click)
+      // pour ne jamais bloquer visuellement la mesure de performance.
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
         setShowChristmasModal(true);
-      }, 1500);
-      return () => clearTimeout(timer);
+      };
+
+      // Fallback : affiche après 3 s même sans interaction
+      const fallbackTimer = setTimeout(show, 3000);
+
+      // Priorité : affiche 800 ms après le premier geste (page déjà chargée)
+      const onInteraction = () => {
+        clearTimeout(fallbackTimer);
+        const t = setTimeout(show, 800);
+        // Nettoyage : on retire les listeners une fois le show déclenché
+        cleanup(); // eslint-disable-line @typescript-eslint/no-use-before-define
+        return () => clearTimeout(t);
+      };
+
+      const cleanup = () => {
+        window.removeEventListener('scroll', onInteraction, { capture: true });
+        window.removeEventListener('touchstart', onInteraction, { capture: true });
+        window.removeEventListener('click', onInteraction, { capture: true });
+      };
+
+      window.addEventListener('scroll', onInteraction, { once: true, capture: true, passive: true });
+      window.addEventListener('touchstart', onInteraction, { once: true, capture: true, passive: true });
+      window.addEventListener('click', onInteraction, { once: true, capture: true });
+
+      return () => {
+        clearTimeout(fallbackTimer);
+        cleanup();
+      };
     } else if (!hasSeenSupport) {
-      // Si déjà vu Noël, montrer le modal de support
+      // Si déjà vu Noël, montrer le modal de support (délai plus long aussi)
       const timer = setTimeout(() => {
         setShowSupportModal(true);
-      }, 2000);
+      }, 3500);
       return () => clearTimeout(timer);
     }
   }, []);

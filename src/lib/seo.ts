@@ -4,7 +4,12 @@ import type { Metadata } from "next";
 // NEXT_PUBLIC_SITE_URL doit donc être https://www.chillers.site en production.
 // VERCEL_URL est exclu volontairement : c'est l'URL du déploiement (*.vercel.app), pas le domaine
 // final — s'en servir canonicalise chaque page sur une URL jetable.
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.chillers.site";
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.chillers.site";
+// Garantit que l'URL commence bien par https:// même si la variable d'env
+// est corrompue (ex: "ttps://..." suite à une faute de frappe).
+const siteUrl = /^https?:\/\//i.test(rawSiteUrl)
+  ? rawSiteUrl
+  : `https://${rawSiteUrl}`;
 
 export const SITE_URL = siteUrl.replace(/\/$/, "");
 export const SITE_NAME = "CHILLERS";

@@ -9,7 +9,8 @@ import type { MovieOrShow } from "@/types/media";
 import { useTrendingMovies } from "@/hooks/useTrendingMovies";
 import { useMovieGenres } from "@/hooks/useMovieGenres";
 import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
-import { X, MagnifyingGlass, ArrowLeft, FilmSlate, Flame, SquaresFour } from "@phosphor-icons/react";
+import { useChristmasMovies } from "@/hooks/useChristmasMovies";
+import { X, MagnifyingGlass, ArrowLeft, FilmSlate, Flame, SquaresFour, Snowflake } from "@phosphor-icons/react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { acquireModalScrollLock, releaseModalScrollLock } from "@/lib/modalScrollLock";
@@ -48,6 +49,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
   const search = useSearchSuggestions("");
   const trendingQuery = useTrendingMovies({ enabled: isOpen && contentReady });
   const genresQuery = useMovieGenres({ enabled: isOpen && contentReady });
+  const christmasQuery = useChristmasMovies({ enabled: isOpen && contentReady });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -113,6 +115,7 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
   const trendingMovies = useMemo(() => dedup(trendingQuery.data ?? []), [trendingQuery.data]);
   const genres = genresQuery.data ?? [];
   const results = useMemo(() => dedup(search.results), [search.results]);
+  const christmasMovies = useMemo(() => dedup(christmasQuery.data ?? []), [christmasQuery.data]);
 
   const deepenSearch = async () => {
     const query = search.query.trim();
@@ -276,7 +279,59 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               </div>
             )}
 
-            {/* 2. Genres */}
+            {/* 2. Films de Noël */}
+            {christmasMovies.length > 0 && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                    <Snowflake className="h-5 w-5 text-red-500" />
+                    <span>Films de Noël</span>
+                  </h3>
+                  <button
+                    onClick={() => {
+                      router.push("/christmas");
+                      onClose();
+                    }}
+                    className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 hover:border-red-500/50 text-xs sm:text-sm font-semibold text-red-100 hover:text-white transition-all cursor-pointer active:scale-95"
+                  >
+                    <span>Voir tout</span>
+                    <Snowflake className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 gap-4 sm:gap-5 lg:gap-6">
+                  {christmasMovies.slice(0, 8).map((m) => {
+                    const badge = m.langueAudio && m.langueAudio !== "UNKNOWN"
+                      ? (m.isFrenchAudio ? "VF" : m.langueAudio as 'VF' | 'VOSTFR')
+                      : undefined;
+                    const type = m.type === "series" ? "SÉRIE" : m.type === "anime" ? "ANIME" : "FILM";
+                    const detailsUrl = m.type === "series" || m.type === "anime" ? `/tv/${m.id}` : `/media/${m.id}`;
+                    
+                    return (
+                      <ChillersCardWrapper
+                        key={m.id}
+                        movieId={m.id}
+                        title={m.title}
+                        posterUrl={m.posterUrl}
+                        backdropUrl={m.backdropUrl}
+                        rating={m.rating}
+                        year={m.year}
+                        type={type}
+                        badge={badge}
+                        variant="grid-poster"
+                        detailsUrl={detailsUrl}
+                        onPlay={(detail) => {
+                          const typeParam = m.type === "series" || m.type === "anime" ? "tv" : "movie";
+                          router.push(`/watch/${m.id}?type=${typeParam}`);
+                        }}
+                        onDetails={(detail) => goToDetail(m)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 3. Genres */}
             {genres.length > 0 && (
               <div className="space-y-4">
                 <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">

@@ -108,10 +108,14 @@ async function HomeCriticalContent() {
   const heroSlides = trimShowcaseItems(buildHeroSlides(trendingMovies, [], []));
   const animeCollectionPromise = animeSeriesPromise.then((page) => page.results || []);
 
-  // Mobile (412 px @2x) sélectionne le bucket w780 : le précharger dès le HTML
-  // évite ~2 s de délai de découverte de l'image LCP.
-  const heroArt = heroSlides[0]?.posterUrl || heroSlides[0]?.backdropUrl || heroSlides[0]?.backdropOriginalUrl;
-  const heroPreloadSrc = heroArt ? imageLoader({ src: heroArt, width: 780, quality: 75 }) : null;
+  // Préchargement LCP : on injecte deux <link rel="preload"> — un pour mobile
+  // (poster portrait w500) et un pour desktop (backdrop w1280) — pour que le
+  // navigateur commence à télécharger l'image hero avant même de parser le JS.
+  const slide0 = heroSlides[0];
+  const mobileHeroArt = slide0?.posterUrl || slide0?.backdropUrl;
+  const desktopHeroArt = slide0?.backdropOriginalUrl || slide0?.backdropUrl || slide0?.posterUrl;
+  const heroPreloadMobile = mobileHeroArt ? imageLoader({ src: mobileHeroArt, width: 500, quality: 75 }) : null;
+  const heroPreloadDesktop = desktopHeroArt ? imageLoader({ src: desktopHeroArt, width: 1280, quality: 75 }) : null;
 
   return (
     <>

@@ -16,7 +16,10 @@
   font-family: "Isometra";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  /* optional : le navigateur utilise la police si elle est déjà en cache ;
+     sinon il rend le texte avec la police de substitution sans provoquer de
+     relayout FOUT (Flash Of Unstyled Text) → élimine le blocage rendu. */
+  font-display: optional;
   src: url("/fonts/Isometra-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -24,7 +27,7 @@
   font-family: "Isometra";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/Isometra-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -188,10 +191,12 @@ body {
   pointer-events: none;
 }
 
-.christmas-bulb-red { fill: #ef4444; animation: christmas-glow 1.5s ease-in-out infinite alternate; }
-.christmas-bulb-green { fill: #22c55e; animation: christmas-glow 1.5s .5s ease-in-out infinite alternate; }
-.christmas-bulb-gold { fill: #eab308; animation: christmas-glow 1.5s 1s ease-in-out infinite alternate; }
-.christmas-bulb-blue { fill: #3b82f6; animation: christmas-glow 1.5s 1.2s ease-in-out infinite alternate; }
+/* Ampoules : on anime uniquement opacity (composable GPU).
+   will-change: opacity permet au compositor de créer une couche dédiée. */
+.christmas-bulb-red   { fill: #ef4444; animation: christmas-glow 1.5s ease-in-out infinite alternate; will-change: opacity; }
+.christmas-bulb-green { fill: #22c55e; animation: christmas-glow 1.5s .5s ease-in-out infinite alternate; will-change: opacity; }
+.christmas-bulb-gold  { fill: #eab308; animation: christmas-glow 1.5s 1s ease-in-out infinite alternate; will-change: opacity; }
+.christmas-bulb-blue  { fill: #3b82f6; animation: christmas-glow 1.5s 1.2s ease-in-out infinite alternate; will-change: opacity; }
 @keyframes christmas-glow { from { opacity: .4; } to { opacity: 1; } }
 
 .christmas-tree-hero {
@@ -228,10 +233,30 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .christmas-garland [class^="christmas-bulb-"] { animation: none; }
+  .christmas-garland [class^="christmas-bulb-"] { animation: none; will-change: auto; }
   .christmas-effects[data-snow-mode="live"] .christmas-flake {
     top: var(--flake-top);
     animation: none;
+    will-change: auto;
+  }
+}
+
+/* Mobile (iPhone 7, Safari iOS 15) : réduire la charge GPU.
+   - will-change: auto sur les flocons (16 couches composites → OOM sur 2 Go de RAM)
+   - Masquer les flocons pairs : 16 → 8 éléments animés */
+@media (max-width: 768px) {
+  .christmas-effects[data-snow-mode="live"] .christmas-flake {
+    will-change: auto;
+  }
+  /* Masque un flocon sur deux pour réduire le nb d'éléments animés à ~8 */
+  .christmas-effects[data-snow-mode="live"] .christmas-flake:nth-child(even) {
+    display: none;
+  }
+  /* Ampoules SVG : pas de will-change sur mobile (memory pressure) */
+  .christmas-bulb-red,
+  .christmas-bulb-green,
+  .christmas-bulb-gold,
+  .christmas-bulb-blue {
     will-change: auto;
   }
 }

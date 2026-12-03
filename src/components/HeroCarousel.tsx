@@ -307,7 +307,10 @@ export default function HeroCarousel({
           // plus lisible sur écran étroit — on y garde le rendu épuré.
           const desktopArt = slide.backdropOriginalUrl || slide.backdropUrl || slide.posterUrl;
           const mobileArt = slide.posterUrl || slide.backdropUrl || slide.backdropOriginalUrl;
-          const slideBackdropUrl = hydrated && !isMobile ? desktopArt : mobileArt;
+          // Avant hydratation on sert le poster (mobile-first) pour que le LCP
+          // soit résolu dès le premier paint — pas de double requête backdrop.
+          // Sur desktop hydraté on bascule sur le backdrop large.
+          const slideBackdropUrl = (hydrated && !isMobile) ? desktopArt : mobileArt;
           const activeTrailer = slide.videoUrl || trailerMap[slide.id];
           const slideLogo = slide.logoUrl || logoMap[String(slide.id)];
           const ytKey = getYouTubeKey(activeTrailer);
@@ -323,7 +326,9 @@ export default function HeroCarousel({
                     fill
                     className="object-cover object-[center_30%] sm:object-center transition-opacity duration-700"
                     style={{ filter: "brightness(0.8) saturate(1.1)" }}
-                    sizes="100vw"
+                    // Mobile: 100vw portrait (w342/w500 bucket)
+                    // Desktop: 100vw paysage (w1280/original bucket)
+                    sizes="(max-width: 767px) 100vw, 100vw"
                     quality={75}
                     priority={index === 0}
                     loading={index === 0 ? "eager" : "lazy"}

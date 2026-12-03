@@ -24,6 +24,7 @@ export class ChillersContinueCard extends LitElement {
       position: relative;
       width: 100%;
       height: 100%;
+      flex-shrink: 0;
     }
 
     .card-container {
@@ -243,7 +244,7 @@ export class ChillersContinueCard extends LitElement {
     /* Mobile responsiveness */
     @media (max-width: 640px) {
       :host {
-        width: 250px;
+        min-width: 200px;
       }
 
       .play-button {
@@ -254,19 +255,19 @@ export class ChillersContinueCard extends LitElement {
 
     @media (min-width: 641px) and (max-width: 768px) {
       :host {
-        width: 300px;
+        min-width: 280px;
       }
     }
 
     @media (min-width: 769px) and (max-width: 1024px) {
       :host {
-        width: 360px;
+        min-width: 320px;
       }
     }
 
     @media (min-width: 1025px) {
       :host {
-        width: 420px;
+        min-width: 360px;
       }
     }
   `;

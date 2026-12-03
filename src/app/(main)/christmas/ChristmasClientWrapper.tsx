@@ -215,6 +215,26 @@ export default function ChristmasClientWrapper({
     };
   }, []);
 
+  // Track displayed IDs to avoid duplicates across sections
+  const displayedIds = React.useRef(new Set<string | number>());
+
+  // Helper: Filter out already displayed items
+  const filterDisplayed = useCallback((items: MovieOrShow[], maxItems: number = 20): MovieOrShow[] => {
+    const filtered: MovieOrShow[] = [];
+    for (const item of items) {
+      if (!displayedIds.current.has(item.id) && filtered.length < maxItems) {
+        filtered.push(item);
+        displayedIds.current.add(item.id);
+      }
+    }
+    return filtered;
+  }, []);
+
+  // Reset displayed IDs when data changes
+  useEffect(() => {
+    displayedIds.current.clear();
+  }, [popularChristmas, christmasComedies, christmasClassics, christmasSeries]);
+
   return (
     <div className="flex-1 flex flex-col relative min-h-screen">
       {/* Fixed Christmas Background - Blends with topbar */}
@@ -396,7 +416,7 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Films de Noël populaires" />
             ) : popularChristmas.length > 0 ? (
               <ScrollRow title="Films de Noël populaires" festive={true} accentColor="primary">
-                {popularChristmas.slice(0, 20).map((item) => {
+                {filterDisplayed(popularChristmas, 20).map((item) => {
                   const badge = getAudioBadge(item);
                   const type = getTypeBadge(item);
                   const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
@@ -427,7 +447,7 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Comédies de Noël" />
             ) : christmasComedies.length > 0 ? (
               <ScrollRow title="Comédies de Noël" festive={true} accentColor="primary">
-                {christmasComedies.slice(0, 20).map((item) => {
+                {filterDisplayed(christmasComedies, 20).map((item) => {
                   const badge = getAudioBadge(item);
                   const type = getTypeBadge(item);
                   const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
@@ -458,7 +478,7 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Classiques de Noël" />
             ) : christmasClassics.length > 0 ? (
               <ScrollRow title="Classiques de Noël" festive={true} accentColor="primary">
-                {christmasClassics.slice(0, 20).map((item) => {
+                {filterDisplayed(christmasClassics, 20).map((item) => {
                   const badge = getAudioBadge(item);
                   const type = getTypeBadge(item);
                   const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
@@ -489,7 +509,7 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Séries de Noël" />
             ) : christmasSeries.length > 0 ? (
               <ScrollRow title="Séries de Noël" festive={true} accentColor="secondary">
-                {christmasSeries.slice(0, 20).map((item) => {
+                {filterDisplayed(christmasSeries, 20).map((item) => {
                   const badge = getAudioBadge(item);
                   const type = getTypeBadge(item);
                   const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
