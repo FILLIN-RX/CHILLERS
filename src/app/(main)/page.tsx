@@ -119,12 +119,21 @@ async function HomeCriticalContent() {
 
   return (
     <>
-    {heroPreloadSrc && (
+    {heroPreloadMobile && (
       <link
         rel="preload"
         as="image"
-        href={heroPreloadSrc}
+        href={heroPreloadMobile}
         media="(max-width: 767px)"
+        fetchPriority="high"
+      />
+    )}
+    {heroPreloadDesktop && (
+      <link
+        rel="preload"
+        as="image"
+        href={heroPreloadDesktop}
+        media="(min-width: 768px)"
         fetchPriority="high"
       />
     )}
