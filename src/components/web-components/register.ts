@@ -1,6 +1,7 @@
 let registrationPromise: Promise<void> | null = null;
 let continueCardRegistrationPromise: Promise<void> | null = null;
 let videoPlayerRegistrationPromise: Promise<void> | null = null;
+let sportsMatchRegistrationPromise: Promise<void> | null = null;
 
 export function registerChillersWebComponents() {
   if (typeof window === 'undefined') return;
@@ -54,4 +55,22 @@ export function registerChillersVideoPlayer() {
     });
   
   return videoPlayerRegistrationPromise;
+}
+
+export function registerChillersSportsMatch() {
+  if (typeof window === 'undefined') return;
+  if (sportsMatchRegistrationPromise) return sportsMatchRegistrationPromise;
+  
+  sportsMatchRegistrationPromise = import('./chillers-sports-match')
+    .then(({ ChillersSportsMatch }) => {
+      if (!customElements.get('chillers-sports-match')) {
+        customElements.define('chillers-sports-match', ChillersSportsMatch);
+      }
+    })
+    .catch(err => {
+      console.error('Failed to register chillers-sports-match:', err);
+      sportsMatchRegistrationPromise = null; // Allow retry on failure
+    });
+  
+  return sportsMatchRegistrationPromise;
 }

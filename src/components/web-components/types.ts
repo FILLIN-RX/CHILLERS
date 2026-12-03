@@ -64,3 +64,23 @@ export interface ChillersVideoTimeUpdateEvent extends CustomEvent {
 export interface ChillersVideoErrorEvent extends CustomEvent {
   detail: { error: string; currentTime: number; duration: number };
 }
+
+export interface ChillersSportsMatchProps {
+  matchId: string;
+  homeTeamName: string;
+  homeTeamLogo?: string;
+  homeTeamScore?: number;
+  awayTeamName: string;
+  awayTeamLogo?: string;
+  awayTeamScore?: number;
+  status: 'live' | 'upcoming' | 'finished';
+  statusLabel?: string;
+  competitionName?: string;
+  competitionLogo?: string;
+  startTime?: string;
+  matchUrl: string;
+}
+
+export interface ChillersMatchClickEvent extends CustomEvent {
+  detail: { matchId: string; matchUrl: string };
+}

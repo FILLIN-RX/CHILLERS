@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import ChillersCardWrapper from '@/components/web-components/chillers-card-wrapper';
 import ChillersContinueCardWrapper from '@/components/web-components/chillers-continue-card-wrapper';
 import ChillersVideoPlayerWrapper from '@/components/web-components/wrappers/ChillersVideoPlayerWrapper';
+import ChillersSportsMatchWrapper from '@/components/web-components/wrappers/ChillersSportsMatchWrapper';
 import { preloadOnIdle } from '@/lib/web-components-loader';
 
 const MOCK_CARDS = [
@@ -105,6 +106,49 @@ const MOCK_CONTINUE_WATCHING = [
   },
 ];
 
+const MOCK_SPORTS_MATCHES = [
+  {
+    matchId: 'match-001',
+    homeTeamName: 'Manchester United',
+    homeTeamLogo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/360.png',
+    homeTeamScore: 2,
+    awayTeamName: 'Arsenal',
+    awayTeamLogo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/359.png',
+    awayTeamScore: 1,
+    status: 'live' as const,
+    statusLabel: '67',
+    competitionName: 'Premier League',
+    competitionLogo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/23.png',
+    matchUrl: '/live/sp/match-001',
+  },
+  {
+    matchId: 'match-002',
+    homeTeamName: 'Real Madrid',
+    homeTeamLogo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/86.png',
+    awayTeamName: 'Barcelona',
+    awayTeamLogo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/83.png',
+    status: 'upcoming' as const,
+    competitionName: 'La Liga',
+    competitionLogo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/15.png',
+    startTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(), // 3 hours from now
+    matchUrl: '/live/sp/match-002',
+  },
+  {
+    matchId: 'match-003',
+    homeTeamName: 'Bayern Munich',
+    homeTeamLogo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/132.png',
+    homeTeamScore: 3,
+    awayTeamName: 'Borussia Dortmund',
+    awayTeamLogo: 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/124.png',
+    awayTeamScore: 3,
+    status: 'finished' as const,
+    statusLabel: 'FT',
+    competitionName: 'Bundesliga',
+    competitionLogo: 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/10.png',
+    matchUrl: '/live/sp/match-003',
+  },
+];
+
 function PerformancePanel() {
   const [fps, setFps] = useState<number>(0);
   const [renderCount, setRenderCount] = useState(0);
@@ -157,6 +201,7 @@ export default function TestWebComponentsPage() {
   const [forceUpdate, setForceUpdate] = useState(0);
   const [videoSource, setVideoSource] = useState<string>('');
   const [videoEvents, setVideoEvents] = useState<string[]>([]);
+  const [liveMatchScore, setLiveMatchScore] = useState({ home: 2, away: 1 });
 
   useEffect(() => {
     preloadOnIdle();
@@ -176,6 +221,10 @@ export default function TestWebComponentsPage() {
 
   const handleContinueDetails = (detail: { itemId: string | number; detailsUrl?: string }) => {
     setLastEvent(`Continue Details: ID ${detail.itemId}`);
+  };
+
+  const handleMatchClick = (detail: { matchId: string; matchUrl: string }) => {
+    setLastEvent(`Match Click: ID ${detail.matchId} URL: ${detail.matchUrl}`);
   };
 
   const handleVideoPlay = (detail: { currentTime: number; duration: number }) => {
@@ -289,6 +338,48 @@ export default function TestWebComponentsPage() {
                 onDetails={handleDetails}
               />
             ))}
+          </div>
+        </div>
+
+        <div>
+          <h2 className="text-2xl font-bold mb-4">Sports Match Cards (3 cards)</h2>
+          <p className="text-zinc-400 text-sm mb-4">
+            5:2 aspect ratio cards for live sports: competition badge, team crests, live scores with
+            pulsing indicator, and time-based display for upcoming matches. Reactive updates on score changes.
+          </p>
+          <ReactRenderCounter />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <ChillersSportsMatchWrapper
+              {...MOCK_SPORTS_MATCHES[0]}
+              homeTeamScore={liveMatchScore.home}
+              awayTeamScore={liveMatchScore.away}
+              onClick={handleMatchClick}
+            />
+            {MOCK_SPORTS_MATCHES.slice(1).map((match) => (
+              <ChillersSportsMatchWrapper
+                key={match.matchId}
+                {...match}
+                onClick={handleMatchClick}
+              />
+            ))}
+          </div>
+          <div className="mt-4">
+            <button
+              onClick={() => setLiveMatchScore(prev => ({ ...prev, home: prev.home + 1 }))}
+              className="mr-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
+            >
+              Home Goal! ({liveMatchScore.home})
+            </button>
+            <button
+              onClick={() => setLiveMatchScore(prev => ({ ...prev, away: prev.away + 1 }))}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+            >
+              Away Goal! ({liveMatchScore.away})
+            </button>
+            <p className="text-zinc-400 text-sm mt-2">
+              Click buttons to update live match score reactively. Watch how only the score updates without
+              full component re-render.
+            </p>
           </div>
         </div>
 

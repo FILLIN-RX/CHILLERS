@@ -43,6 +43,25 @@ declare module 'react' {
         muted?: boolean;
         class?: string;
       };
+      'chillers-sports-match': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        'match-id'?: string;
+        'home-team-name'?: string;
+        'home-team-logo'?: string;
+        'home-team-score'?: number;
+        'away-team-name'?: string;
+        'away-team-logo'?: string;
+        'away-team-score'?: number;
+        status?: string;
+        'status-label'?: string;
+        'competition-name'?: string;
+        'competition-logo'?: string;
+        'start-time'?: string;
+        'match-url'?: string;
+        class?: string;
+      };
     }
   }
 }

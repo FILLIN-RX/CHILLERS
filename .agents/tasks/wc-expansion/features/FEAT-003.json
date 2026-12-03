@@ -2,7 +2,7 @@
   "id": "FEAT-003",
   "type": "feat",
   "description": "Create chillers-sports-match Web Component for live sports match cards with team names, team logos (crests), live score, match status badge (LIVE/FT/HT), and kick-off time. Receives all data via attributes (no internal fetch/WebSocket) and updates reactively when parent changes props.",
-  "status": "pending",
+  "status": "completed",
   "steps": [
     "Create src/components/web-components/chillers-sports-match.ts as LitElement: @property decorators for matchId (string), homeTeamName (string), homeTeamLogo (optional string), homeTeamScore (optional number), awayTeamName (string), awayTeamLogo (optional string), awayTeamScore (optional number), status (enum: 'live' | 'upcoming' | 'finished'), statusLabel (optional string, e.g., '45+2' or 'FT' or 'HT'), competitionName (optional string), competitionLogo (optional string), startTime (optional string ISO timestamp or formatted time), matchUrl (string for link). Shadow DOM with 5:2 aspect ratio card matching SportsMatchesRow.tsx visual design",
     "Style the card with shadow DOM CSS following SportsMatchesRow pattern: 290-330px width, rounded-[10px], bg-zinc-900, glass border, 3-row layout: top (competition badge + status indicator), middle (team crests side-by-side), bottom (team names + score/time). Competition badge with backdrop-blur glass effect, logo + text truncated. LIVE status with pulsing red dot + minute. Team crests as 36x36px rounded images with fallback placeholder. Score displayed as 'X - Y' in bold white tabular nums. Upcoming matches show day + time instead of score. Hover effect: scale(1.015) transform",
@@ -37,5 +37,5 @@
     "Check re-render counter: parent update should not cause wrapper to re-render (only attribute change triggers WC internal update)"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "Successfully implemented chillers-sports-match Web Component with all required features. Component follows the existing pattern exactly: LitElement with @property decorators, shadow DOM styles with Apple TV aesthetics (glass borders, backdrop panels, hover animations), @state for image loading, custom events with bubbles+composed, SSR-safe registration. Test page includes 3 examples (live, upcoming, finished) with interactive buttons to test reactive score updates. Build passes successfully."
 }
