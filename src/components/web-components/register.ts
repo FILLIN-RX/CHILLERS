@@ -1,5 +1,6 @@
 let registrationPromise: Promise<void> | null = null;
 let continueCardRegistrationPromise: Promise<void> | null = null;
+let videoPlayerRegistrationPromise: Promise<void> | null = null;
 
 export function registerChillersWebComponents() {
   if (typeof window === 'undefined') return;
@@ -35,4 +36,22 @@ export function registerChillersContinueCard() {
     });
   
   return continueCardRegistrationPromise;
+}
+
+export function registerChillersVideoPlayer() {
+  if (typeof window === 'undefined') return;
+  if (videoPlayerRegistrationPromise) return videoPlayerRegistrationPromise;
+  
+  videoPlayerRegistrationPromise = import('./chillers-video-player')
+    .then(({ ChillersVideoPlayer }) => {
+      if (!customElements.get('chillers-video-player')) {
+        customElements.define('chillers-video-player', ChillersVideoPlayer);
+      }
+    })
+    .catch(err => {
+      console.error('Failed to register chillers-video-player:', err);
+      videoPlayerRegistrationPromise = null; // Allow retry on failure
+    });
+  
+  return videoPlayerRegistrationPromise;
 }

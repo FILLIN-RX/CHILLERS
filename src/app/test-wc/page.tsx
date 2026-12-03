@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ChillersCardWrapper from '@/components/web-components/chillers-card-wrapper';
 import ChillersContinueCardWrapper from '@/components/web-components/chillers-continue-card-wrapper';
+import ChillersVideoPlayerWrapper from '@/components/web-components/wrappers/ChillersVideoPlayerWrapper';
 import { preloadOnIdle } from '@/lib/web-components-loader';
 
 const MOCK_CARDS = [
@@ -154,6 +155,8 @@ function ReactRenderCounter() {
 export default function TestWebComponentsPage() {
   const [lastEvent, setLastEvent] = useState<string>('None');
   const [forceUpdate, setForceUpdate] = useState(0);
+  const [videoSource, setVideoSource] = useState<string>('');
+  const [videoEvents, setVideoEvents] = useState<string[]>([]);
 
   useEffect(() => {
     preloadOnIdle();
@@ -173,6 +176,41 @@ export default function TestWebComponentsPage() {
 
   const handleContinueDetails = (detail: { itemId: string | number; detailsUrl?: string }) => {
     setLastEvent(`Continue Details: ID ${detail.itemId}`);
+  };
+
+  const handleVideoPlay = (detail: { currentTime: number; duration: number }) => {
+    const msg = `Video Play - Time: ${detail.currentTime.toFixed(2)}s / ${detail.duration.toFixed(2)}s`;
+    setVideoEvents((prev) => [msg, ...prev.slice(0, 9)]);
+  };
+
+  const handleVideoPause = (detail: { currentTime: number; duration: number }) => {
+    const msg = `Video Pause - Time: ${detail.currentTime.toFixed(2)}s / ${detail.duration.toFixed(2)}s`;
+    setVideoEvents((prev) => [msg, ...prev.slice(0, 9)]);
+  };
+
+  const handleVideoEnded = (detail: { currentTime: number; duration: number }) => {
+    const msg = `Video Ended - Duration: ${detail.duration.toFixed(2)}s`;
+    setVideoEvents((prev) => [msg, ...prev.slice(0, 9)]);
+  };
+
+  const handleVideoTimeUpdate = (detail: { currentTime: number; duration: number }) => {
+    const msg = `Time Update - ${detail.currentTime.toFixed(2)}s (debounced 1s)`;
+    setVideoEvents((prev) => [msg, ...prev.slice(0, 9)]);
+  };
+
+  const handleVideoError = (detail: { error: string; currentTime: number; duration: number }) => {
+    const msg = `Video Error - ${detail.error}`;
+    setVideoEvents((prev) => [msg, ...prev.slice(0, 9)]);
+  };
+
+  const loadHlsVideo = () => {
+    setVideoSource('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8');
+    setVideoEvents(['Loaded HLS test stream']);
+  };
+
+  const loadMp4Video = () => {
+    setVideoSource('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4');
+    setVideoEvents(['Loaded MP4 test video']);
   };
 
   return (
@@ -270,6 +308,76 @@ export default function TestWebComponentsPage() {
               <strong>Native behavior:</strong> Web Components are closer to native browser elements,
               providing faster hover interactions and smoother animations without React overhead.
             </p>
+          </div>
+        </div>
+
+        <div>
+          <h2 className="text-2xl font-bold mb-4">Video Player Web Component</h2>
+          <p className="text-zinc-400 text-sm mb-4">
+            Custom video player with HLS.js integration, timeline updates via requestAnimationFrame, 
+            keyboard shortcuts, quality selector, fullscreen, and PiP support. Timeline updates 
+            DO NOT trigger React re-renders.
+          </p>
+          <ReactRenderCounter />
+          
+          <div className="space-y-4">
+            <div className="flex gap-4">
+              <button
+                onClick={loadHlsVideo}
+                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
+              >
+                Load HLS Stream
+              </button>
+              <button
+                onClick={loadMp4Video}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+              >
+                Load MP4 Video
+              </button>
+            </div>
+
+            {videoSource && (
+              <div className="max-w-4xl">
+                <ChillersVideoPlayerWrapper
+                  src={videoSource}
+                  poster="https://image.tmdb.org/t/p/w780/xAKMj134XHQVNHLC6rWsccLMenG.jpg"
+                  muted={true}
+                  onPlay={handleVideoPlay}
+                  onPause={handleVideoPause}
+                  onEnded={handleVideoEnded}
+                  onTimeUpdate={handleVideoTimeUpdate}
+                  onError={handleVideoError}
+                />
+              </div>
+            )}
+
+            <div className="bg-zinc-800 p-4 rounded-lg">
+              <h3 className="text-lg font-bold mb-2">Video Events (last 10)</h3>
+              <div className="space-y-1 text-sm font-mono text-zinc-300">
+                {videoEvents.length === 0 ? (
+                  <p className="text-zinc-500">No events yet. Load and play a video to see events.</p>
+                ) : (
+                  videoEvents.map((event, i) => (
+                    <p key={i} className="text-zinc-300">
+                      {event}
+                    </p>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="bg-zinc-800 p-4 rounded-lg">
+              <h3 className="text-lg font-bold mb-2">Keyboard Shortcuts</h3>
+              <div className="grid grid-cols-2 gap-4 text-sm text-zinc-300">
+                <div><strong>Space:</strong> Play/Pause</div>
+                <div><strong>F:</strong> Fullscreen</div>
+                <div><strong>Arrow Left:</strong> Seek -10s</div>
+                <div><strong>Arrow Right:</strong> Seek +10s</div>
+                <div><strong>Arrow Up:</strong> Volume +10%</div>
+                <div><strong>Arrow Down:</strong> Volume -10%</div>
+                <div><strong>M:</strong> Mute/Unmute</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

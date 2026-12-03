@@ -33,6 +33,16 @@ declare module 'react' {
         'details-url'?: string;
         class?: string;
       };
+      'chillers-video-player': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        src?: string;
+        poster?: string;
+        autoplay?: boolean;
+        muted?: boolean;
+        class?: string;
+      };
     }
   }
 }

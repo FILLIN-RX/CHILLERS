@@ -37,3 +37,30 @@ export interface ChillersContinueResumeEvent extends CustomEvent {
 export interface ChillersContinueDetailsEvent extends CustomEvent {
   detail: { itemId: string | number; detailsUrl?: string };
 }
+
+export interface ChillersVideoPlayerProps {
+  src: string;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+}
+
+export interface ChillersVideoPlayEvent extends CustomEvent {
+  detail: { currentTime: number; duration: number };
+}
+
+export interface ChillersVideoPauseEvent extends CustomEvent {
+  detail: { currentTime: number; duration: number };
+}
+
+export interface ChillersVideoEndedEvent extends CustomEvent {
+  detail: { currentTime: number; duration: number };
+}
+
+export interface ChillersVideoTimeUpdateEvent extends CustomEvent {
+  detail: { currentTime: number; duration: number };
+}
+
+export interface ChillersVideoErrorEvent extends CustomEvent {
+  detail: { error: string; currentTime: number; duration: number };
+}
