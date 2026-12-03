@@ -1,4 +1,5 @@
 let registrationPromise: Promise<void> | null = null;
+let continueCardRegistrationPromise: Promise<void> | null = null;
 
 export function registerChillersWebComponents() {
   if (typeof window === 'undefined') return;
@@ -16,4 +17,22 @@ export function registerChillersWebComponents() {
     });
   
   return registrationPromise;
+}
+
+export function registerChillersContinueCard() {
+  if (typeof window === 'undefined') return;
+  if (continueCardRegistrationPromise) return continueCardRegistrationPromise;
+  
+  continueCardRegistrationPromise = import('./chillers-continue-card')
+    .then(({ ChillersContinueCard }) => {
+      if (!customElements.get('chillers-continue-card')) {
+        customElements.define('chillers-continue-card', ChillersContinueCard);
+      }
+    })
+    .catch(err => {
+      console.error('Failed to register chillers-continue-card:', err);
+      continueCardRegistrationPromise = null; // Allow retry on failure
+    });
+  
+  return continueCardRegistrationPromise;
 }

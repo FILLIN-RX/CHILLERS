@@ -1,0 +1,7 @@
+{
+  "task_id": "task-wc-expansion",
+  "task_description": "Expand Web Component architecture by creating 4 new Lit Web Components (continue-card, video-player, sports-match, top10-card) with React wrappers, following the proven chillers-movie-card pattern for memory reduction and re-render elimination",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006"],
+  "blocked_reason": null
+}

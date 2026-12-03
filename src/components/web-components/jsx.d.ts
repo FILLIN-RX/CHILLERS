@@ -19,6 +19,20 @@ declare module 'react' {
         badge?: string;
         class?: string;
       };
+      'chillers-continue-card': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        'item-id'?: string;
+        title?: string;
+        'backdrop-url'?: string;
+        'poster-url'?: string;
+        progress?: number;
+        'episode-name'?: string;
+        'remaining-time'?: string;
+        'details-url'?: string;
+        class?: string;
+      };
     }
   }
 }

@@ -1,0 +1,42 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Create chillers-top10-card Web Component for Top10 ranking cards with large outlined numeric badge (1-10), poster image, hover info overlay, and optional VIP premium badge. Replicates the unique Top10Row.tsx design where the number is semi-transparent with thick stroke and the poster overlaps it.",
+  "status": "pending",
+  "steps": [
+    "Create src/components/web-components/chillers-top10-card.ts as LitElement: @property for rank (number 1-10), itemId (string|number), title (string), posterUrl (optional string), year (optional number|string), isPremium (boolean default false), detailsUrl (string). Shadow DOM layout follows Top10Row pattern: flex container with items-end alignment, large rank number positioned first, poster image overlapping the rank with negative margin",
+    "Style the rank number following Top10Row.tsx exact pattern: text-[100px] sm:text-[130px] md:text-[150px], font-black, leading-[0.75], -tracking-[0.08em], text-white/35, [-webkit-text-stroke:3px_rgba(255,255,255,0.95)], drop-shadow-[0_8px_24px_rgba(0,0,0,0.9)]. On hover: text-white/60, [-webkit-text-stroke:4px_#fff]. This creates the signature outlined number effect with semi-transparent fill",
+    "Style the poster: w-[115px] sm:w-[135px] md:w-[155px], aspect-[2/3], -ml-5 sm:-ml-7 md:-ml-8 (negative margin for overlap), rounded-xl, border border-white/5, z-index higher than number. Poster contains image with object-cover, skeleton loading, and hover info overlay (gradient from-black/90, title + year at bottom, opacity 0 to 1 on hover)",
+    "Add VIP badge if isPremium is true: positioned top-right on poster, bg-gradient-to-r from-brand-primary to-orange-500, text-white, text-[10px], font-black, px-2 py-0.5, rounded-full, 'VIP' text",
+    "Add @state for imageLoaded, hovered. Hover effect on group: scale(1.03) transition-transform on entire card",
+    "Dispatch custom event 'chillers-top10-click' on card click with detail: { itemId, rank, detailsUrl }",
+    "Add ChillersTop10CardProps interface to types.ts, add ChillersTop10ClickEvent custom event type",
+    "Create wrappers/ChillersTop10CardWrapper.tsx: register, useRef, addEventListener for click event, convert props, onClick callback",
+    "Update jsx.d.ts for 'chillers-top10-card', update register.ts with registerChillersTop10Card function"
+  ],
+  "acceptance_criteria": [
+    "chillers-top10-card renders with large outlined rank number (1-10) using -webkit-text-stroke CSS",
+    "Poster image overlaps rank number with negative margin offset",
+    "Rank number has semi-transparent fill and thick white stroke matching Top10Row design exactly",
+    "Hover effect: rank stroke thickens and becomes more opaque, poster scales slightly, info overlay fades in",
+    "VIP badge displays on premium items at top-right of poster with gradient background",
+    "Card is clickable and dispatches 'chillers-top10-click' event",
+    "Responsive sizing across mobile (115px) to desktop (155px) poster widths",
+    "SSR-safe registration"
+  ],
+  "verification": [
+    "npm run build completes",
+    "npm run dev, visit /test-wc",
+    "Add test section with 10 ChillersTop10CardWrapper components (ranks 1-10), mix of premium and non-premium",
+    "DevTools Elements: <chillers-top10-card> has #shadow-root",
+    "Verify rank numbers display with outlined effect (semi-transparent fill + thick white stroke)",
+    "Verify poster overlaps rank with negative margin creating the signature Top10 visual",
+    "Hover over card: rank stroke thickens, poster scales, info overlay with title/year appears",
+    "Premium card: VIP gradient badge displays at top-right",
+    "Click card: 'chillers-top10-click' event fires with itemId, rank, detailsUrl",
+    "Resize viewport: poster and rank scale responsively according to breakpoints",
+    "Compare side-by-side with existing Top10Row React component: visual fidelity should be identical"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import ChillersCardWrapper from '@/components/web-components/chillers-card-wrapper';
+import ChillersContinueCardWrapper from '@/components/web-components/chillers-continue-card-wrapper';
 import { preloadOnIdle } from '@/lib/web-components-loader';
 
 const MOCK_CARDS = [
@@ -73,6 +74,36 @@ const MOCK_CARDS = [
   },
 ];
 
+const MOCK_CONTINUE_WATCHING = [
+  {
+    itemId: 'cw-001',
+    title: 'The Mandalorian',
+    backdropUrl: 'https://image.tmdb.org/t/p/w780/xAKMj134XHQVNHLC6rWsccLMenG.jpg',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/sWgBv7LV2PRoQgkxwlibdGXKz1S.jpg',
+    progress: 65,
+    episodeName: 'Episode 3',
+    remainingTime: '14m remaining',
+  },
+  {
+    itemId: 'cw-002',
+    title: 'Attack on Titan',
+    backdropUrl: 'https://image.tmdb.org/t/p/w780/8ZYvzFDQr0Z6uN4Zce3B1LZyLjK.jpg',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg',
+    progress: 32,
+    episodeName: 'Episode 7',
+    remainingTime: '18m remaining',
+  },
+  {
+    itemId: 'cw-003',
+    title: 'Spider-Man: Across the Spider-Verse',
+    backdropUrl: 'https://image.tmdb.org/t/p/w780/sJNNMCc6B7KZIY3LH3JMYJJNH5j.jpg',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
+    progress: 87,
+    episodeName: '',
+    remainingTime: '8m remaining',
+  },
+];
+
 function PerformancePanel() {
   const [fps, setFps] = useState<number>(0);
   const [renderCount, setRenderCount] = useState(0);
@@ -136,6 +167,14 @@ export default function TestWebComponentsPage() {
     setLastEvent(`Details: ID ${detail.movieId}`);
   };
 
+  const handleResume = (detail: { itemId: string | number; title: string; progress: number }) => {
+    setLastEvent(`Resume: ${detail.title} at ${detail.progress}% (ID: ${detail.itemId})`);
+  };
+
+  const handleContinueDetails = (detail: { itemId: string | number; detailsUrl?: string }) => {
+    setLastEvent(`Continue Details: ID ${detail.itemId}`);
+  };
+
   return (
     <div className="min-h-screen bg-black text-white p-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -177,6 +216,24 @@ export default function TestWebComponentsPage() {
                 {...card}
                 onPlay={handlePlay}
                 onDetails={handleDetails}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h2 className="text-2xl font-bold mb-4">Continue Watching Cards (3 cards)</h2>
+          <p className="text-zinc-400 text-sm mb-4">
+            16:9 landscape cards with progress bars, episode badges, and remaining time display.
+          </p>
+          <ReactRenderCounter />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {MOCK_CONTINUE_WATCHING.map((item) => (
+              <ChillersContinueCardWrapper
+                key={item.itemId}
+                {...item}
+                onResume={handleResume}
+                onDetails={handleContinueDetails}
               />
             ))}
           </div>

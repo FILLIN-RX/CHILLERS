@@ -1,0 +1,40 @@
+{
+  "id": "FEAT-005",
+  "type": "feat",
+  "description": "Create or extend /test-wc test page with sections for all 4 new Web Components (continue-card, video-player, sports-match, top10-card) plus re-render counters, event debugging, and parent state update button to demonstrate React isolation. This page proves the performance gains.",
+  "status": "pending",
+  "steps": [
+    "Check if src/app/test-wc/page.tsx exists; if not, create it. If it exists and has chillers-movie-card tests, extend it. The page should be a client component ('use client') with sections for each WC",
+    "Create test page structure: header with title 'Web Components Test & Performance Demo', parent state counter (useState with increment button to prove isolation), FPS counter (requestAnimationFrame tracking), React re-render counter per section (useRef + useEffect to track render count)",
+    "Section 1 - ContinueWatchingCard: render 3 ChillersContinueCardWrapper components with sample data (different titles, progress percentages, episode names). Include event log showing last resume/details event fired. Re-render counter for this section",
+    "Section 2 - VideoPlayer: render 1 ChillersVideoPlayerWrapper with sample HLS URL (or MP4 fallback). Controls: play/pause, timeline, volume. Event log showing last play/pause/timeupdate event. Note: timeline updates should NOT trigger re-render counter",
+    "Section 3 - SportsMatch: render 3 ChillersSportsMatchWrapper components: 1 live match (with score + minute), 1 upcoming match (with kick-off time), 1 finished match (with final score + 'FT'). Button to simulate score update (setState changes homeTeamScore). Event log for match clicks",
+    "Section 4 - Top10Card: render 10 ChillersTop10CardWrapper components (ranks 1-10) with sample movie data, mix of premium/non-premium. Event log for card clicks",
+    "Global controls at top: 'Force Parent Update' button that increments parent state counter. This proves all Web Components do NOT re-render when parent state changes (re-render counters should stay at 0)",
+    "Style the test page with TailwindCSS: dark background, sections with borders and labels, event logs as monospace code blocks, re-render counters highlighted when count > 0",
+    "Add instructional text explaining what to test: hover animations, click events, keyboard shortcuts (video player), parent update isolation"
+  ],
+  "acceptance_criteria": [
+    "/test-wc page renders with 4 sections for the new Web Components",
+    "Each section has sample components with realistic data",
+    "Re-render counters track how many times each section's React wrapper re-renders",
+    "Event logs display the last event detail fired from each WC",
+    "'Force Parent Update' button increments parent state but does NOT increment any re-render counters (proves isolation)",
+    "FPS counter shows smooth 60fps during animations",
+    "Page includes instructions for manual testing"
+  ],
+  "verification": [
+    "npm run dev",
+    "Visit http://localhost:3000/test-wc",
+    "Page renders all 4 Web Component sections",
+    "Hover over continue-watching cards: animations smooth, re-render counter stays 0",
+    "Play video: timeline updates, re-render counter stays 0 (video state is internal)",
+    "Click 'Update Score' button in sports match section: score updates in WC, re-render counter increments only once (attribute change, not parent re-render)",
+    "Hover over Top10 cards: rank stroke thickens, poster scales, re-render counter stays 0",
+    "Click 'Force Parent Update' button at top: parent counter increments, ALL section re-render counters stay at 0 (proves React isolation)",
+    "FPS counter stays at ~60fps during animations",
+    "Event logs populate when clicking cards/buttons"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

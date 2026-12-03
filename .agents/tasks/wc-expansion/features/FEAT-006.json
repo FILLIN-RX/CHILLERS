@@ -1,0 +1,37 @@
+{
+  "id": "FEAT-006",
+  "type": "docs",
+  "description": "Update WEB_COMPONENTS.md with documentation for all 4 new Web Components: usage examples, props API tables, performance benefits, migration guide, and rationale. Extend the existing doc with new sections for continue-card, video-player, sports-match, and top10-card.",
+  "status": "pending",
+  "steps": [
+    "Open WEB_COMPONENTS.md and add new sections after the existing chillers-movie-card documentation",
+    "Section: 'Continue Watching Card (chillers-continue-card)' with subsections: Usage Example (React wrapper code snippet), Props API (table with all props: itemId, title, backdropUrl, posterUrl, progress, episodeName, remainingTime, detailsUrl, className, onResume, onDetails), Custom Events (chillers-continue-resume, chillers-continue-details), Performance Benefits (explain how progress bar animation is internal CSS, no React state updates on progress changes), Migration Guide (show before/after code for replacing ContinueWatchingCard.tsx with wrapper)",
+    "Section: 'Video Player (chillers-video-player)' with subsections: Usage Example, Props API (src, poster, autoplay, muted, onPlay, onPause, onEnded, onTimeUpdate, onError), Custom Events (all 5 events), Keyboard Shortcuts (table: Space, ArrowLeft/Right, ArrowUp/Down, F, M), Performance Benefits (explain how timeline updates via requestAnimationFrame inside shadow DOM never trigger React re-renders, contrast with React video player where every timeupdate event causes re-render), HLS Integration (note dynamic import reduces bundle size), Migration Guide (replacing VideoPlayer.tsx - note this is a simplified version for direct video sources, not iframe embeds)",
+    "Section: 'Sports Match Card (chillers-sports-match)' with subsections: Usage Example, Props API (all match data props), Custom Events (chillers-match-click), Performance Benefits (reactive attribute updates without parent re-render, contrast with React component that re-renders entire row on score updates), Migration Guide (replacing SportsMatchesRow card rendering)",
+    "Section: 'Top 10 Card (chillers-top10-card)' with subsections: Usage Example, Props API (rank, itemId, title, posterUrl, year, isPremium, detailsUrl, onClick), Custom Events (chillers-top10-click), Performance Benefits (large number rendering with -webkit-text-stroke is GPU-accelerated in shadow DOM, hover animations pure CSS), Migration Guide (replacing Top10Row card rendering)",
+    "Update 'Performance Benefits' comparison table: add rows for each new component showing memory reduction and re-render elimination stats (estimate based on chillers-movie-card pattern: ~40% memory reduction, 100% re-render elimination on parent updates)",
+    "Update 'Browser Support' section to note that video element features (HLS, fullscreen, PiP) have specific browser requirements (note HLS.js enables HLS on non-Safari browsers, fullscreen API works on all modern browsers, PiP requires Chrome 70+/Safari 13.1+)",
+    "Update 'Test Page' section to mention all 4 new components are testable at /test-wc",
+    "Update 'Future Enhancements' section with ideas: shared styles base class for all 4 components, Video Player WebVTT subtitle support, Sports Match WebSocket integration pattern, Top10 card animation sequencing"
+  ],
+  "acceptance_criteria": [
+    "WEB_COMPONENTS.md contains complete documentation for all 4 new Web Components",
+    "Each component section has: usage example, props table, events list, performance explanation, migration guide",
+    "Video Player section documents keyboard shortcuts and HLS integration",
+    "Sports Match section explains reactive attribute updates pattern",
+    "Top 10 Card section explains the unique outlined number rendering technique",
+    "Performance comparison table updated with estimates for new components",
+    "Documentation is consistent in style and format with existing chillers-movie-card section"
+  ],
+  "verification": [
+    "Open WEB_COMPONENTS.md and confirm all 4 new sections are present",
+    "Read through each section: usage examples are clear and copy-paste ready",
+    "Props tables are complete and accurate (match the actual @property decorators in .ts files)",
+    "Performance benefits are explained with specific examples (e.g., timeline updates, score updates)",
+    "Migration guides show before/after code snippets",
+    "Test page reference at /test-wc is updated",
+    "No typos or broken formatting"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

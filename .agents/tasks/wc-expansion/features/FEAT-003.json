@@ -1,0 +1,41 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Create chillers-sports-match Web Component for live sports match cards with team names, team logos (crests), live score, match status badge (LIVE/FT/HT), and kick-off time. Receives all data via attributes (no internal fetch/WebSocket) and updates reactively when parent changes props.",
+  "status": "pending",
+  "steps": [
+    "Create src/components/web-components/chillers-sports-match.ts as LitElement: @property decorators for matchId (string), homeTeamName (string), homeTeamLogo (optional string), homeTeamScore (optional number), awayTeamName (string), awayTeamLogo (optional string), awayTeamScore (optional number), status (enum: 'live' | 'upcoming' | 'finished'), statusLabel (optional string, e.g., '45+2' or 'FT' or 'HT'), competitionName (optional string), competitionLogo (optional string), startTime (optional string ISO timestamp or formatted time), matchUrl (string for link). Shadow DOM with 5:2 aspect ratio card matching SportsMatchesRow.tsx visual design",
+    "Style the card with shadow DOM CSS following SportsMatchesRow pattern: 290-330px width, rounded-[10px], bg-zinc-900, glass border, 3-row layout: top (competition badge + status indicator), middle (team crests side-by-side), bottom (team names + score/time). Competition badge with backdrop-blur glass effect, logo + text truncated. LIVE status with pulsing red dot + minute. Team crests as 36x36px rounded images with fallback placeholder. Score displayed as 'X - Y' in bold white tabular nums. Upcoming matches show day + time instead of score. Hover effect: scale(1.015) transform",
+    "Add @state for imageLoaded tracking on team logos and competition logo, with skeleton loading animation before images load (matching the existing skeleton-loading class pattern)",
+    "Dispatch custom event 'chillers-match-click' when card is clicked, with detail: { matchId, matchUrl }",
+    "Add ChillersSportsMatchProps interface to types.ts with all property types plus ChillersMatchClickEvent custom event type",
+    "Create wrappers/ChillersSportsMatchWrapper.tsx: register component, useRef, addEventListener for 'chillers-match-click', convert props (camelCase to kebab-case), onClick callback prop",
+    "Update jsx.d.ts for 'chillers-sports-match', update register.ts with registerChillersSportsMatch function",
+    "Verify reactive updates: when parent changes homeTeamScore attribute, the WC re-renders the new score immediately (Lit's reactive properties handle this automatically)"
+  ],
+  "acceptance_criteria": [
+    "chillers-sports-match renders 5:2 aspect ratio card with competition badge, team crests, and score/time",
+    "LIVE status shows pulsing red dot and minute (e.g., '67' or '45+2')",
+    "Finished matches show final score with 'FT' or other status label",
+    "Upcoming matches show kick-off day + time instead of score",
+    "Team logos load with skeleton animation, fallback to placeholder if missing",
+    "Card is clickable and dispatches 'chillers-match-click' event with matchId and matchUrl",
+    "React wrapper converts props correctly and handles onClick callback",
+    "Component updates reactively when score or status attributes change (Lit reactivity)",
+    "SSR-safe registration"
+  ],
+  "verification": [
+    "npm run build completes",
+    "npm run dev, visit /test-wc",
+    "Add test section with 3 ChillersSportsMatchWrapper examples: 1 live match with score, 1 upcoming match with time, 1 finished match",
+    "DevTools Elements: <chillers-sports-match> has #shadow-root",
+    "Live match: verify pulsing red dot, score displayed as 'X - Y', minute shown",
+    "Upcoming match: verify day + time displayed instead of score",
+    "Finished match: verify final score + 'FT' label",
+    "Click card: 'chillers-match-click' event fires with correct matchId",
+    "Dynamically update homeTeamScore attribute via React setState: WC re-renders new score immediately",
+    "Check re-render counter: parent update should not cause wrapper to re-render (only attribute change triggers WC internal update)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

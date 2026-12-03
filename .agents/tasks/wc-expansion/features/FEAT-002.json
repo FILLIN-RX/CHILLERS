@@ -1,0 +1,46 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Create chillers-video-player Web Component with shadow DOM native <video> element, internal HLS.js integration (dynamic import), custom controls UI (play/pause, timeline scrub, volume, quality selector, fullscreen, PiP), keyboard shortcuts, and requestAnimationFrame timeline updates. This WC owns all video state internally to prevent React re-renders on every frame.",
+  "status": "pending",
+  "steps": [
+    "Create src/components/web-components/chillers-video-player.ts as LitElement: @property for src (string), poster (optional string), autoplay (boolean default false), muted (boolean default false), @state for isPlaying, currentTime, duration, bufferedPercent, volume, showControls, qualityLevels array, currentQuality index. Shadow DOM contains: <video> element, controls overlay (play/pause button, timeline slider with scrubber and buffer indicator, volume slider, quality dropdown, fullscreen button, PiP button), control auto-hide timer (3s after last mouse move). Use requestAnimationFrame in connectedCallback to update timeline position smoothly without triggering React on every frame.",
+    "Implement HLS.js integration inside chillers-video-player.ts: dynamic import HLS.js only when src contains '.m3u8' (similar to VideoPlayer.tsx pattern line ~600-650), configure HLS with network optimization settings (maxBufferLength: 60, backBufferLength: 180, retries: 8), attach to video element, parse quality levels from manifest and populate qualityLevels state, handle HLS errors with recovery (startLoad, recoverMediaError), destroy HLS instance in disconnectedCallback",
+    "Implement keyboard shortcuts in chillers-video-player.ts: addEventListener('keydown') in connectedCallback: Space = toggle play/pause, ArrowLeft = seek -10s, ArrowRight = seek +10s, ArrowUp = volume +10%, ArrowDown = volume -10%, F = toggle fullscreen, M = toggle mute, removeEventListener in disconnectedCallback",
+    "Implement native browser APIs: Fullscreen API (requestFullscreen on container, exitFullscreen on Escape), Picture-in-Picture API (video.requestPictureInPicture(), handle pip events), handle fullscreenchange event to update UI state",
+    "Dispatch debounced custom events to React: 'chillers-video-play', 'chillers-video-pause', 'chillers-video-ended', 'chillers-video-timeupdate' (debounced to 1s intervals to avoid excessive React updates), 'chillers-video-error' (bubbles: true, composed: true). Include detail: { currentTime, duration, error } as appropriate",
+    "Style custom controls with shadow DOM CSS: controls overlay at bottom with backdrop-blur glass effect, timeline as progress bar with draggable scrubber (input[type=range] with custom styling), volume slider (vertical dropdown), quality menu (dropdown list of available levels from HLS manifest), buttons with hover states, mobile-responsive controls (larger touch targets on mobile), loading spinner during buffering state",
+    "Add ChillersVideoPlayerProps to types.ts: src (string), poster (optional), autoplay (boolean), muted (boolean), plus event types for play/pause/ended/timeupdate/error",
+    "Create wrappers/ChillersVideoPlayerWrapper.tsx: register component, useRef, addEventListener for all 5 custom events, convert props to attributes, callbacks onPlay/onPause/onEnded/onTimeUpdate/onError",
+    "Update jsx.d.ts for 'chillers-video-player' intrinsic element, update register.ts with registerChillersVideoPlayer function"
+  ],
+  "acceptance_criteria": [
+    "Video plays HLS (.m3u8) and MP4 sources using native <video> element inside shadow DOM",
+    "HLS.js dynamically imported only when HLS source detected (not loaded for MP4)",
+    "Custom controls render: play/pause, timeline scrubber, volume slider, quality selector (populated from HLS levels), fullscreen, PiP buttons",
+    "Keyboard shortcuts work: Space (play/pause), arrows (seek/volume), F (fullscreen), M (mute)",
+    "Timeline updates via requestAnimationFrame without triggering React re-renders",
+    "Quality selector shows available HLS quality levels and switches level on selection",
+    "Controls auto-hide after 3s of no mouse movement during playback",
+    "Fullscreen API and PiP API work on supported browsers",
+    "Custom events fire: play, pause, ended, timeupdate (debounced 1s), error",
+    "Component is SSR-safe (no window access before connectedCallback)"
+  ],
+  "verification": [
+    "npm run build completes with no errors",
+    "npm run dev, visit /test-wc",
+    "Add ChillersVideoPlayerWrapper test section with HLS sample URL and MP4 URL",
+    "DevTools Elements: <chillers-video-player> has #shadow-root containing <video> and controls",
+    "Play HLS video: quality selector populates with manifest levels (e.g., 360p, 720p, 1080p)",
+    "Click quality option: video switches quality seamlessly",
+    "Press Space: video toggles play/pause",
+    "Press ArrowRight: video seeks forward 10s",
+    "Press F: video enters fullscreen mode",
+    "Click PiP button: video enters Picture-in-Picture mode",
+    "During playback, mouse idle for 3s: controls fade out; move mouse: controls return",
+    "Check React re-render counter on test page: should NOT increment during video playback (timeline updates are internal)",
+    "Test MP4 source: video plays without loading HLS.js (check Network tab)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

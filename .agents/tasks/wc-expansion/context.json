@@ -1,0 +1,28 @@
+{
+  "project_type": "Next.js 16 (App Router) + React 19 + Lit Web Components + TailwindCSS",
+  "language": "TypeScript with experimentalDecorators enabled",
+  "build_system": "Next.js 16.4.6 with Turbopack (dev) and webpack (production builds for Lit source maps)",
+  "test_framework": "No unit tests required (manual validation via test page)",
+  "build_command": "npm run build (dev/staging) or npm run build:webpack (production)",
+  "test_command": "npm run dev, then visit /test-wc to validate Web Components",
+  "verification_instructions": "1. Run npm run dev 2. Visit http://localhost:3000/test-wc 3. Inspect DevTools > Elements for <chillers-*> with #shadow-root 4. Test hover animations, click events, re-render counters 5. Verify zero React re-renders when parent updates",
+  "snapshot_or_generated_files": "null - Next.js generates .next/ directory; not checked in",
+  "environment_constraints": "SSR-safe Web Component registration required (typeof window guard). Shadow DOM styles are isolated from global Tailwind. HLS.js and other heavy libs must be dynamically imported. Mobile-first responsive CSS with Apple TV glass morphism aesthetics.",
+  "contribution_requirements": "Follow existing Web Component pattern exactly: LitElement base class, @property/@state decorators, shadow DOM with CSS isolation, SSR guard on customElements.define, custom events with bubbles:true + composed:true, mobile-first responsive CSS, Apple TV aesthetic (glass borders, radial glare on hover, backdrop blur badges)",
+  "key_patterns": "Web Components follow chillers-movie-card.ts pattern: Lit 3.3.3 with decorators, shadow DOM styles via css tagged template, @property for reactive attributes, @state for internal state, getImageUrl() helper for TMDB URL optimization, handleMouseMove for glare effect tracking, dispatchEvent with CustomEvent for React communication, typeof window guard before customElements.define(). React wrappers follow chillers-card-wrapper.tsx: useEffect to call register function, useRef + addEventListener for custom events, convert camelCase props to kebab-case attributes. Registration uses singleton pattern in register.ts with dynamic import and registrationPromise caching.",
+  "relevant_files": [
+    "src/components/web-components/chillers-movie-card.ts",
+    "src/components/web-components/chillers-card-wrapper.tsx",
+    "src/components/web-components/register.ts",
+    "src/components/web-components/types.ts",
+    "src/components/web-components/jsx.d.ts",
+    "src/components/ContinueWatchingCard.tsx",
+    "src/components/VideoPlayer.tsx",
+    "src/components/Top10Row.tsx",
+    "src/components/SportsMatchesRow.tsx",
+    "WEB_COMPONENTS.md",
+    "package.json",
+    "tsconfig.json"
+  ],
+  "directory_structure": "src/components/web-components/ contains all WC implementations. src/components/ contains React components to be replaced. src/app/test-wc/ will contain the test page. Each WC has: 1) .ts file (Lit component with shadow DOM), 2) React wrapper in wrappers/ subdirectory, 3) types in types.ts, 4) JSX declaration in jsx.d.ts, 5) registration in register.ts"
+}
