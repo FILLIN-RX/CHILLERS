@@ -1,5 +1,21 @@
 {
-  "verdict": "APPROVED",
-  "findings": [],
-  "reviewDoc": "/home/ruxel/CHILLERS/.agents/tasks/wc-review.md"
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "issue": "Pas d'intégration Home page — Les Web Components ne sont pas utilisés dans HomeClientWrapper. Première section (Trending) devrait utiliser ChillersCardWrapper, les autres sections restent React MovieCard. Ajouter l'intégration progressive comme spécifié dans les requirements.",
+      "location": "src/app/(main)/HomeClientWrapper.tsx"
+    },
+    {
+      "severity": "MEDIUM",
+      "issue": "Glass chips hardcodés — Les glass chip styles dans chillers-movie-card.ts utilisent des valeurs rgba hardcodées au lieu de référencer les CSS variables --movie-chip-rgb de globals.css. Crée une divergence de maintenance. Synchroniser avec les valeurs de globals.css ou importer les styles.",
+      "location": "src/components/web-components/chillers-movie-card.ts:189-229"
+    },
+    {
+      "severity": "LOW",
+      "issue": "Pas de suppressHydrationWarning — ReactRenderCounter dans test-wc/page.tsx affiche un counter différent entre SSR (0) et client (1+) mais n'utilise pas suppressHydrationWarning sur la div. Ajouter suppressHydrationWarning={true} pour éviter les warnings de mismatch.",
+      "location": "src/app/test-wc/page.tsx:231-237"
+    }
+  ],
+  "reviewDoc": "/home/ruxel/CHILLERS/.agents/tasks/2026-12-03-132331-review.md"
 }

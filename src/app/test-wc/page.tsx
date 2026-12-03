@@ -293,14 +293,14 @@ function ReactRenderCounter() {
   // During SSR and before hydration, show placeholder
   if (!mounted) {
     return (
-      <div className="text-sm text-zinc-400 mb-2">
+      <div className="text-sm text-zinc-400 mb-2" suppressHydrationWarning>
         Component renders: 0
       </div>
     );
   }
 
   return (
-    <div className="text-sm text-zinc-400 mb-2">
+    <div className="text-sm text-zinc-400 mb-2" suppressHydrationWarning>
       Component renders: {renderCountRef.current}
     </div>
   );

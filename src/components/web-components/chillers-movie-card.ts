@@ -163,6 +163,14 @@ export class ChillersMovieCard extends LitElement {
     }
 
     /* ═══ Glass Chips (Exact Copy from globals.css) ═══ */
+    /* NOTE: Values are synced with globals.css --movie-chip-rgb variables.
+       Shadow DOM cannot access global CSS variables, so these must be hardcoded.
+       If globals.css chip colors change, update these values to match:
+       - brand: 215, 4, 102
+       - cyan: 34, 211, 238
+       - blue: 59, 130, 246
+       - neutral: 161, 161, 170
+    */
     .glass-chip {
       display: inline-flex;
       align-items: center;

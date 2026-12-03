@@ -13,6 +13,8 @@ import SpotlightGrid from "@/components/SpotlightGrid";
 import MostViewedMovie from "@/components/MostViewedMovie";
 import Top10Row from "@/components/Top10Row";
 import SportsMatchesRow from "@/components/SportsMatchesRow";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
+import { preloadOnIdle } from "@/lib/web-components-loader";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { MovieOrShow } from "@/types/media";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -450,6 +452,31 @@ export default function HomeClientWrapper({
     onResume: handleResume,
   }), [handleWatchNow, handleOpenDetails, handleResume]);
 
+  // Preload Web Components on idle
+  useEffect(() => {
+    preloadOnIdle();
+  }, []);
+
+  // Helper: Calculate audio badge from item
+  const getAudioBadge = useCallback((item: MovieOrShow): 'VF' | 'VOSTFR' | undefined => {
+    if (item.langueAudio && item.langueAudio !== "UNKNOWN") {
+      const isFr = item.langueAudio === "VF" || item.langueAudio === "VFF" || item.langueAudio === "VFQ";
+      return isFr ? "VF" : item.langueAudio as 'VOSTFR';
+    }
+    const title = (item.title || "").toUpperCase();
+    if (/\b(VOSTFR|VOST)\b/.test(title)) return "VOSTFR";
+    if (/\b(VF|VFF|VFQ|FRENCH|TRUEFRENCH)\b/.test(title)) return "VF";
+    return undefined;
+  }, []);
+
+  // Helper: Calculate type badge from item
+  const getTypeBadge = useCallback((item: MovieOrShow): 'FILM' | 'SÉRIE' | 'ANIME' | undefined => {
+    if (item.type === "series") return "SÉRIE";
+    if (item.type === "anime") return "ANIME";
+    if (item.type === "movie") return "FILM";
+    return undefined;
+  }, []);
+
   return (
     <HomeActionProvider value={actionContextValue}>
       <div className="flex-1 flex flex-col bg-brand-dark transition-colors duration-300">
@@ -519,7 +546,7 @@ export default function HomeClientWrapper({
                 <RowSkeleton title="Nouveautés" accent="primary" />
               ) : null}
 
-              {primaryRows.slice(0, 2).map((row) => (
+              {primaryRows.slice(0, 2).map((row, rowIndex) => (
                 <LazyMount
                   key={row.title}
                   minHeight={400}
@@ -529,16 +556,43 @@ export default function HomeClientWrapper({
                     title={row.title}
                     accentColor={row.accent}
                   >
-                    {row.items.map((item) => (
-                      <MovieCard
-                        key={item.id}
-                        item={item}
-                        variant={row.variant}
-                        appleFrame
-                        onPlay={handleWatchNow}
-                        onOpenDetails={handleOpenDetails}
-                      />
-                    ))}
+                    {row.items.map((item) => {
+                      // First row (Trending) uses Web Components, others use React MovieCard
+                      if (rowIndex === 0) {
+                        const badge = getAudioBadge(item);
+                        const type = getTypeBadge(item);
+                        const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                        
+                        return (
+                          <ChillersCardWrapper
+                            key={item.id}
+                            movieId={item.id}
+                            title={item.title}
+                            posterUrl={item.posterUrl}
+                            backdropUrl={item.backdropUrl}
+                            rating={item.rating}
+                            year={item.year}
+                            type={type}
+                            badge={badge}
+                            variant="poster"
+                            detailsUrl={detailsUrl}
+                            onPlay={(detail) => handleWatchNow(item)}
+                            onDetails={(detail) => handleOpenDetails(item)}
+                          />
+                        );
+                      }
+                      
+                      return (
+                        <MovieCard
+                          key={item.id}
+                          item={item}
+                          variant={row.variant}
+                          appleFrame
+                          onPlay={handleWatchNow}
+                          onOpenDetails={handleOpenDetails}
+                        />
+                      );
+                    })}
                   </ScrollRow>
                 </LazyMount>
               ))}
