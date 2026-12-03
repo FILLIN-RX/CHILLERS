@@ -29,8 +29,8 @@ export class ChillersVideoPlayer extends LitElement {
   @state() private declare isBuffering: boolean;
 
   // New state for subtitles
-  @state() private declare parsedSubtitles: Array<{ label: string; src: string; lang: string; default?: boolean }>;
-  @state() private declare currentSubtitleTrack: number | null;
+  @state() private declare parsedSubtitles: Array<{ id: number; label: string; url: string; lang: string }>;
+  @state() private declare activeSubId: number | null;
   @state() private declare showSubtitleMenu: boolean;
 
   // New state for next episode
@@ -615,6 +615,12 @@ export class ChillersVideoPlayer extends LitElement {
       font-size: 14px;
     }
 
+    /* Move skip buttons higher when next episode overlay is visible */
+    .skip-intro-button.has-overlay,
+    .skip-outro-button.has-overlay {
+      bottom: 200px;
+    }
+
     .skip-intro-button:hover,
     .skip-outro-button:hover {
       background: white;
@@ -702,7 +708,7 @@ export class ChillersVideoPlayer extends LitElement {
     // Initialize new props
     this.hasNextEpisode = false;
     this.parsedSubtitles = [];
-    this.currentSubtitleTrack = null;
+    this.activeSubId = null;
     this.showSubtitleMenu = false;
     this.showNextEpisodeOverlay = false;
     this.nextEpisodeCountdown = 0;
@@ -933,6 +939,57 @@ export class ChillersVideoPlayer extends LitElement {
     }
   }
 
+  private setupSubtitles(video: HTMLVideoElement) {
+    if (!this.subtitles) return;
+
+    try {
+      // Parse subtitles (can be JSON string or array)
+      const parsedSubs = typeof this.subtitles === 'string' 
+        ? JSON.parse(this.subtitles) 
+        : this.subtitles;
+
+      if (!Array.isArray(parsedSubs)) return;
+
+      // Add track elements to video
+      parsedSubs.forEach((sub: any) => {
+        const track = document.createElement('track');
+        track.kind = 'subtitles';
+        track.label = sub.langName || sub.lang || 'Unknown';
+        track.srclang = sub.lang || 'en';
+        track.src = sub.url || sub.fileId ? `/api/subtitles/${sub.fileId}` : '';
+        video.appendChild(track);
+      });
+
+      // Store parsed subtitles for menu
+      this.parsedSubtitles = parsedSubs.map((sub: any, idx: number) => ({
+        id: idx,
+        lang: sub.lang || 'en',
+        label: sub.langName || sub.lang || 'Unknown',
+        url: sub.url || (sub.fileId ? `/api/subtitles/${sub.fileId}` : ''),
+      }));
+    } catch (err) {
+      console.error('[Subtitles] Failed to parse subtitles', err);
+    }
+  }
+
+  private cleanupSubtitles(video: HTMLVideoElement) {
+    // Remove all existing track elements
+    const tracks = video.querySelectorAll('track');
+    tracks.forEach(track => track.remove());
+    this.parsedSubtitles = [];
+    this.activeSubId = null;
+  }
+
+  updated(changedProperties: Map<string, any>) {
+    super.updated(changedProperties);
+
+    // Handle subtitle prop changes
+    if (changedProperties.has('subtitles') && this.videoRef) {
+      this.cleanupSubtitles(this.videoRef);
+      this.setupSubtitles(this.videoRef);
+    }
+  }
+
   firstUpdated() {
     const video = this.shadowRoot?.querySelector('video');
     if (!video) return;
@@ -949,29 +1006,7 @@ export class ChillersVideoPlayer extends LitElement {
     this.setupHls(video);
 
     // Parse and load subtitles
-    if (this.subtitles) {
-      try {
-        this.parsedSubtitles = typeof this.subtitles === 'string' 
-          ? JSON.parse(this.subtitles) 
-          : this.subtitles;
-        
-        // Add track elements to video
-        this.parsedSubtitles.forEach((sub, index) => {
-          const track = document.createElement('track');
-          track.kind = 'subtitles';
-          track.src = sub.src;
-          track.srclang = sub.lang;
-          track.label = sub.label;
-          if (sub.default) {
-            track.default = true;
-            this.currentSubtitleTrack = index;
-          }
-          video.appendChild(track);
-        });
-      } catch (err) {
-        console.error('Failed to parse subtitles', err);
-      }
-    }
+    this.setupSubtitles(video);
 
     // Video event listeners
     video.addEventListener('play', () => {
@@ -1195,7 +1230,7 @@ export class ChillersVideoPlayer extends LitElement {
       }
     }
     
-    this.currentSubtitleTrack = index;
+    this.activeSubId = index;
     this.showSubtitleMenu = false;
     
     this.dispatchEvent(
@@ -1213,10 +1248,10 @@ export class ChillersVideoPlayer extends LitElement {
   private cycleSubtitles() {
     if (this.parsedSubtitles.length === 0) return;
     
-    if (this.currentSubtitleTrack === null) {
+    if (this.activeSubId === null) {
       this.setSubtitle(0);
-    } else if (this.currentSubtitleTrack < this.parsedSubtitles.length - 1) {
-      this.setSubtitle(this.currentSubtitleTrack + 1);
+    } else if (this.activeSubId < this.parsedSubtitles.length - 1) {
+      this.setSubtitle(this.activeSubId + 1);
     } else {
       this.setSubtitle(null);
     }
@@ -1432,14 +1467,14 @@ export class ChillersVideoPlayer extends LitElement {
 
         <!-- Skip intro button -->
         ${this.shouldShowSkipIntro() ? html`
-          <button class="skip-intro-button" @click=${this.skipIntro}>
+          <button class="skip-intro-button ${this.showNextEpisodeOverlay ? 'has-overlay' : ''}" @click=${this.skipIntro}>
             Skip Intro →
           </button>
         ` : ''}
 
         <!-- Skip outro button -->
         ${this.shouldShowSkipOutro() ? html`
-          <button class="skip-outro-button" @click=${this.skipOutro}>
+          <button class="skip-outro-button ${this.showNextEpisodeOverlay ? 'has-overlay' : ''}" @click=${this.skipOutro}>
             Skip Outro →
           </button>
         ` : ''}
@@ -1540,14 +1575,14 @@ export class ChillersVideoPlayer extends LitElement {
                   </button>
                   <div class="subtitle-menu ${this.showSubtitleMenu ? 'show' : ''}">
                     <div 
-                      class="subtitle-option ${this.currentSubtitleTrack === null ? 'active' : ''}"
+                      class="subtitle-option ${this.activeSubId === null ? 'active' : ''}"
                       @click=${() => this.setSubtitle(null)}
                     >
                       Off
                     </div>
                     ${this.parsedSubtitles.map((sub, idx) => html`
                       <div 
-                        class="subtitle-option ${this.currentSubtitleTrack === idx ? 'active' : ''}"
+                        class="subtitle-option ${this.activeSubId === idx ? 'active' : ''}"
                         @click=${() => this.setSubtitle(idx)}
                       >
                         ${sub.label}

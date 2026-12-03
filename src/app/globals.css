@@ -177,12 +177,12 @@ body {
 }
 
 .christmas-garland {
-  position: fixed;
-  z-index: 50;
+  position: absolute;
+  z-index: 5;
   top: 0;
   left: 0;
   width: 100%;
-  height: clamp(60px, 8vw, 90px);
+  height: clamp(92px, 10vw, 140px);
   overflow: visible;
   filter: drop-shadow(0 2px 5px rgb(0 0 0 / 45%));
   pointer-events: none;

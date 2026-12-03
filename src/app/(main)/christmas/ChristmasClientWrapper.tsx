@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useCallback, startTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import HeroCarousel from "@/components/HeroCarousel";
-import MovieCard from "@/components/MovieCard";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
+import { preloadOnIdle } from "@/lib/web-components-loader";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
 import Button from "@/components/Button";
 import ScrollRow from "@/components/ScrollRow";
@@ -48,7 +48,6 @@ export default function ChristmasClientWrapper({
   const [christmasComedies, setChristmasComedies] = useState<MovieOrShow[]>([]);
   const [christmasClassics, setChristmasClassics] = useState<MovieOrShow[]>([]);
   const [christmasSeries, setChristmasSeries] = useState<MovieOrShow[]>([]);
-  const [heroSlides, setHeroSlides] = useState<MovieOrShow[]>([]);
 
   const [popularReady, setPopularReady] = useState(false);
   const [comediesReady, setComediesReady] = useState(false);
@@ -111,28 +110,6 @@ export default function ChristmasClientWrapper({
     };
   }, [popularChristmasPromise, christmasComediesPromise, christmasClassicsPromise, christmasSeriesPromise]);
 
-  // Build hero slides from all sources once data is loaded
-  useEffect(() => {
-    if (popularReady && comediesReady && classicsReady && seriesReady) {
-      const slides: MovieOrShow[] = [];
-      
-      // Mix items from all 4 sources for variety
-      const popularSlice = popularChristmas.slice(0, 4);
-      const comediesSlice = christmasComedies.slice(0, 2);
-      const classicsSlice = christmasClassics.slice(0, 2);
-      const seriesSlice = christmasSeries.slice(0, 2);
-
-      for (let i = 0; i < 10; i++) {
-        if (popularSlice[i]) slides.push(popularSlice[i]);
-        if (comediesSlice[i]) slides.push(comediesSlice[i]);
-        if (classicsSlice[i]) slides.push(classicsSlice[i]);
-        if (seriesSlice[i]) slides.push(seriesSlice[i]);
-      }
-
-      setHeroSlides(slides.slice(0, 10));
-    }
-  }, [popularChristmas, christmasComedies, christmasClassics, christmasSeries, popularReady, comediesReady, classicsReady, seriesReady]);
-
   const handleOpenDetails = useCallback(
     (item: MovieOrShow) => {
       router.push(item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`);
@@ -178,6 +155,31 @@ export default function ChristmasClientWrapper({
   }, [popularChristmas, christmasComedies, christmasClassics, christmasSeries]);
 
   const allReady = popularReady && comediesReady && classicsReady && seriesReady;
+
+  // Preload Web Components on idle
+  useEffect(() => {
+    preloadOnIdle();
+  }, []);
+
+  // Helper: Calculate audio badge from item
+  const getAudioBadge = useCallback((item: MovieOrShow): 'VF' | 'VOSTFR' | undefined => {
+    if (item.langueAudio && item.langueAudio !== "UNKNOWN") {
+      const isFr = item.langueAudio === "VF" || item.langueAudio === "VFF" || item.langueAudio === "VFQ";
+      return isFr ? "VF" : item.langueAudio as 'VOSTFR';
+    }
+    const title = (item.title || "").toUpperCase();
+    if (/\b(VOSTFR|VOST)\b/.test(title)) return "VOSTFR";
+    if (/\b(VF|VFF|VFQ|FRENCH|TRUEFRENCH)\b/.test(title)) return "VF";
+    return undefined;
+  }, []);
+
+  // Helper: Calculate type badge from item
+  const getTypeBadge = useCallback((item: MovieOrShow): 'FILM' | 'SÉRIE' | 'ANIME' | undefined => {
+    if (item.type === "series") return "SÉRIE";
+    if (item.type === "anime") return "ANIME";
+    if (item.type === "movie") return "FILM";
+    return undefined;
+  }, []);
 
   // Random movie picker with visual effect
   const pickRandomMovie = useCallback(() => {
@@ -233,27 +235,23 @@ export default function ChristmasClientWrapper({
 
       {/* Content wrapper avec z-index pour être au-dessus du background */}
       <main className="relative z-10 flex-grow transition-all duration-300">
-        <div className="space-y-10 pb-24">
+        <div className="space-y-10 pb-24 pt-[calc(var(--network-banner-height,0px)+var(--header-offset,70px))]">
           
-          {/* TOPBAR FESTIF - Films pour Noël - Propre et net */}
-          <div className="relative w-full py-6 sm:py-8 bg-red-600">
-            <div className="max-w-full mx-auto px-2 lg:px-3">
-              <div className="flex items-center justify-between">
-                <div className="flex-1">
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">
-                    Films pour Noël
-                  </h1>
-                  <p className="text-sm sm:text-base text-white/90 mt-1">
-                    Découvrez notre sélection festive de films et séries pour toute la famille
-                  </p>
-                </div>
+          {/* TOPBAR FESTIF - Noël - transparent : le fond fixe continue derrière */}
+          <div className="relative w-full py-4 sm:py-6">
+            {/* Contenu */}
+            <div className="relative z-10 max-w-full mx-auto px-4 sm:px-6">
+              <div className="flex items-center justify-center sm:justify-between">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight drop-shadow-lg">
+                  Noël
+                </h1>
                 {/* Santa SVG - visible sur desktop uniquement */}
                 <div className="hidden lg:block flex-shrink-0 ml-6">
                   <Image
                     src="/noel/mega-agustina-rahayu-kehgCtHzWqY-unsplash.svg"
                     alt="Santa Claus"
-                    width={120}
-                    height={120}
+                    width={100}
+                    height={100}
                     className="drop-shadow-2xl"
                     priority
                   />
@@ -261,16 +259,6 @@ export default function ChristmasClientWrapper({
               </div>
             </div>
           </div>
-
-          {/* HERO CAROUSEL - Sans décalage */}
-          {heroSlides.length > 0 && (
-            <HeroCarousel
-              slides={heroSlides}
-              onWatchNow={handleWatchNow}
-              onOpenDetails={handleOpenDetails}
-              slideTimings={[20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000, 20000]}
-            />
-          )}
 
           {/* Bouton Choisir un film - Design system clean */}
           <div className="max-w-full mx-auto px-2 lg:px-3">
@@ -408,16 +396,29 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Films de Noël populaires" />
             ) : popularChristmas.length > 0 ? (
               <ScrollRow title="Films de Noël populaires" festive={true} accentColor="primary">
-                {popularChristmas.slice(0, 20).map((item) => (
-                  <MovieCard
-                    key={item.id}
-                    item={item}
-                    variant="poster"
-                    appleFrame
-                    onPlay={handleWatchNow}
-                    onOpenDetails={handleOpenDetails}
-                  />
-                ))}
+                {popularChristmas.slice(0, 20).map((item) => {
+                  const badge = getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={() => handleWatchNow(item)}
+                      onDetails={() => handleOpenDetails(item)}
+                    />
+                  );
+                })}
               </ScrollRow>
             ) : null}
 
@@ -426,16 +427,29 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Comédies de Noël" />
             ) : christmasComedies.length > 0 ? (
               <ScrollRow title="Comédies de Noël" festive={true} accentColor="primary">
-                {christmasComedies.slice(0, 20).map((item) => (
-                  <MovieCard
-                    key={item.id}
-                    item={item}
-                    variant="poster"
-                    appleFrame
-                    onPlay={handleWatchNow}
-                    onOpenDetails={handleOpenDetails}
-                  />
-                ))}
+                {christmasComedies.slice(0, 20).map((item) => {
+                  const badge = getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={() => handleWatchNow(item)}
+                      onDetails={() => handleOpenDetails(item)}
+                    />
+                  );
+                })}
               </ScrollRow>
             ) : null}
 
@@ -444,16 +458,29 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Classiques de Noël" />
             ) : christmasClassics.length > 0 ? (
               <ScrollRow title="Classiques de Noël" festive={true} accentColor="primary">
-                {christmasClassics.slice(0, 20).map((item) => (
-                  <MovieCard
-                    key={item.id}
-                    item={item}
-                    variant="poster"
-                    appleFrame
-                    onPlay={handleWatchNow}
-                    onOpenDetails={handleOpenDetails}
-                  />
-                ))}
+                {christmasClassics.slice(0, 20).map((item) => {
+                  const badge = getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={() => handleWatchNow(item)}
+                      onDetails={() => handleOpenDetails(item)}
+                    />
+                  );
+                })}
               </ScrollRow>
             ) : null}
 
@@ -462,16 +489,29 @@ export default function ChristmasClientWrapper({
               <RowSkeleton title="Séries de Noël" />
             ) : christmasSeries.length > 0 ? (
               <ScrollRow title="Séries de Noël" festive={true} accentColor="secondary">
-                {christmasSeries.slice(0, 20).map((item) => (
-                  <MovieCard
-                    key={item.id}
-                    item={item}
-                    variant="poster"
-                    appleFrame
-                    onPlay={handleWatchNow}
-                    onOpenDetails={handleOpenDetails}
-                  />
-                ))}
+                {christmasSeries.slice(0, 20).map((item) => {
+                  const badge = getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={() => handleWatchNow(item)}
+                      onDetails={() => handleOpenDetails(item)}
+                    />
+                  );
+                })}
               </ScrollRow>
             ) : null}
           </div>

@@ -45,7 +45,7 @@ export default function LanguageSwitcher() {
         className="liquid-glass-surface flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/90 transition-transform duration-150 hover:brightness-110 active:scale-95"
       >
         <GlobeHemisphereWest className="h-4 w-4" />
-        <span>{lang}</span>
+        <span suppressHydrationWarning>{lang}</span>
         <svg
           className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`}
           fill="none"

@@ -803,6 +803,14 @@ export default function VideoPlayer({
     );
   }, [user?.continueWatching, item.id, currentEpisode?.season, currentEpisode?.number]);
 
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const applySavedResume = useCallback(
     (video: HTMLVideoElement) => {
       if (hasAppliedResumeRef.current) return;
@@ -842,6 +850,9 @@ export default function VideoPlayer({
       const dur = video.duration || 0;
       if (chosenTime <= RESUME_MIN_SECONDS || (dur > 0 && chosenTime >= dur - 15)) return;
 
+      // Ne pas appliquer la reprise si le composant est en train d'être démonté
+      if (!isMountedRef.current) return;
+
       hasAppliedResumeRef.current = true;
       video.currentTime = chosenTime;
       setCurrentTime(chosenTime);
@@ -853,7 +864,11 @@ export default function VideoPlayer({
         title: "Reprise de la lecture",
         message: `Reprise à ${minutes}:${String(seconds).padStart(2, "0")}`,
       });
-      setTimeout(() => setNotification(null), 2500);
+      const notifTimer = setTimeout(() => {
+        if (isMountedRef.current) setNotification(null);
+      }, 2500);
+      // Nettoyage du timer si le composant est démonté avant la fin
+      return () => clearTimeout(notifTimer);
     },
     [onContentSeeked, progressKey, serverResumeEntry],
   );

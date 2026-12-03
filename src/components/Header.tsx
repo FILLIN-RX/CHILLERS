@@ -81,26 +81,11 @@ function HeaderComponent({ onSearchClick }: HeaderProps) {
           isDetailPage && !isWatchPage && !isSeasonPage ? "max-sm:hidden" : ""
         } ${isGlass ? "border-b border-white/10 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)]" : "border-b-0"}`}
       >
-        {/* Christmas Background Image */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-        >
-          <Image
-            src="/noel/vecteezy_christmas-greeting-card-with-fir-garland-and-ornaments-on_51890531.jpg"
-            alt=""
-            fill
-            className="object-cover object-center opacity-30"
-            unoptimized
-            priority
-          />
-        </div>
-        
         {/* Verre dépoli : léger au repos, quasi opaque + flou intense au scroll */}
         <div
           aria-hidden
           className={`pointer-events-none absolute inset-0 transition-all duration-300 ${
-            isGlass ? "glass-nav glass-nav-strong backdrop-saturate-150" : "bg-black/40 backdrop-blur-md"
+            isGlass ? "glass-nav glass-nav-strong backdrop-saturate-150" : "bg-transparent"
           }`}
         />
         <div

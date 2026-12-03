@@ -1,6 +1,14 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
 
+/**
+ * Cache d'URLs d'images déjà chargées par le navigateur pendant cette session.
+ * Survit aux démontages/remontages du custom element (navigation Next.js).
+ * Quand l'utilisateur revient sur la page après avoir regardé un film,
+ * les posters déjà chargés apparaissent instantanément sans shimmer.
+ */
+const _loadedImageCache = new Set<string>();
+
 export class ChillersMovieCard extends LitElement {
   @property({ attribute: 'movie-id' }) declare movieId: string | number;
   @property() declare title: string;
@@ -607,6 +615,27 @@ export class ChillersMovieCard extends LitElement {
     this.glarePos = { x: 50, y: 50 };
   }
 
+  /**
+   * Dès que les propriétés sont connues (ou mises à jour), on vérifie si
+   * l'image est déjà dans le cache de session. Si oui, on passe directement
+   * à imageLoaded = true pour éviter le shimmer au retour sur la page.
+   */
+  override updated(changedProperties: Map<string, unknown>) {
+    super.updated(changedProperties);
+    if (
+      (changedProperties.has('posterUrl') || changedProperties.has('backdropUrl') || changedProperties.has('variant')) &&
+      !this.imageLoaded
+    ) {
+      const src =
+        this.variant === 'poster' || this.variant === 'grid-poster'
+          ? this.posterUrl
+          : this.backdropUrl;
+      if (src && _loadedImageCache.has(src)) {
+        this.imageLoaded = true;
+      }
+    }
+  }
+
   private handleMouseMove(e: MouseEvent) {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
@@ -638,6 +667,13 @@ export class ChillersMovieCard extends LitElement {
 
   private handleImageLoad() {
     this.imageLoaded = true;
+    // Mettre en cache l'URL pour que les remontages futurs (retour navigation)
+    // n'affichent pas le shimmer — l'image est déjà dans le cache navigateur.
+    const src =
+      this.variant === 'poster' || this.variant === 'grid-poster'
+        ? this.posterUrl
+        : this.backdropUrl;
+    if (src) _loadedImageCache.add(src);
   }
 
   private handleImageError() {
@@ -646,7 +682,10 @@ export class ChillersMovieCard extends LitElement {
   }
 
   render() {
-    const primarySrc = this.variant === 'poster' ? this.posterUrl : this.backdropUrl;
+    // Use poster for 'poster' and 'grid-poster' variants, backdrop for 'landscape'
+    const primarySrc = (this.variant === 'poster' || this.variant === 'grid-poster') 
+      ? this.posterUrl 
+      : this.backdropUrl;
 
     // Determine badge variant
     const badgeIsFrench = this.badge === 'VF';

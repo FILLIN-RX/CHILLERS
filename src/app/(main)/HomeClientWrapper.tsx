@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import HeroCarousel from "@/components/HeroCarousel";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
-import ContinueWatchingCard from "@/components/ContinueWatchingCard";
+import ChillersContinueCardWrapper from "@/components/web-components/chillers-continue-card-wrapper";
 import ScrollRow from "@/components/ScrollRow";
 import SpotlightGrid from "@/components/SpotlightGrid";
 import MostViewedMovie from "@/components/MostViewedMovie";
@@ -533,17 +533,25 @@ export default function HomeClientWrapper({
             {continueWatching.length > 0 && (
               <div className="max-w-full mx-auto px-2 lg:px-3">
                 <ScrollRow title={_("home.continueWatching")} accentColor="secondary">
-                  {continueWatching.map(({ item, progress, remaining, episodeName, season, episode }) => (
-                    <ContinueWatchingCard
-                      key={`${item.id}-${season ?? 0}-${episode ?? 0}`}
-                      item={item}
-                      progress={progress}
-                      remainingTime={remaining}
-                      episodeName={episodeName}
-                      onResume={() => handleResume(item, season, episode)}
-                      onOpenDetails={handleOpenDetails}
-                    />
-                  ))}
+                  {continueWatching.map(({ item, progress, remaining, episodeName, season, episode }) => {
+                    const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                    
+                    return (
+                      <ChillersContinueCardWrapper
+                        key={`${item.id}-${season ?? 0}-${episode ?? 0}`}
+                        itemId={item.id}
+                        title={item.title}
+                        backdropUrl={item.backdropUrl || item.posterUrl}
+                        posterUrl={item.posterUrl}
+                        progress={progress}
+                        episodeName={episodeName}
+                        remainingTime={remaining}
+                        detailsUrl={detailsUrl}
+                        onResume={() => handleResume(item, season, episode)}
+                        onDetails={() => handleOpenDetails(item)}
+                      />
+                    );
+                  })}
                 </ScrollRow>
               </div>
             )}

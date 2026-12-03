@@ -1,6 +1,9 @@
 import { LitElement, html, css } from 'lit';
 import { property, state } from 'lit/decorators.js';
 
+/** Cache de session pour les images déjà chargées — survit aux remontages DOM. */
+const _loadedImageCache = new Set<string>();
+
 export class ChillersTop10Card extends LitElement {
   @property({ type: Number }) declare rank: number;
   @property({ attribute: 'item-id' }) declare itemId: string | number;
@@ -218,6 +221,15 @@ export class ChillersTop10Card extends LitElement {
     this.imageLoaded = false;
   }
 
+  override updated(changedProperties: Map<string, unknown>) {
+    super.updated(changedProperties);
+    if (changedProperties.has('posterUrl') && !this.imageLoaded) {
+      if (this.posterUrl && _loadedImageCache.has(this.posterUrl)) {
+        this.imageLoaded = true;
+      }
+    }
+  }
+
   private getImageUrl(src: string | undefined, width: number): string {
     if (!src) return '';
     if (src.includes('image.tmdb.org')) {
@@ -232,6 +244,7 @@ export class ChillersTop10Card extends LitElement {
 
   private handleImageLoad() {
     this.imageLoaded = true;
+    if (this.posterUrl) _loadedImageCache.add(this.posterUrl);
   }
 
   private handleCardClick(e: Event) {

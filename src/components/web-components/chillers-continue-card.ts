@@ -1,6 +1,9 @@
 import { LitElement, html, css } from 'lit';
 import { property, state } from 'lit/decorators.js';
 
+/** Cache de session pour les images déjà chargées — survit aux remontages DOM. */
+const _loadedImageCache = new Set<string>();
+
 export class ChillersContinueCard extends LitElement {
   @property({ attribute: 'item-id' }) declare itemId: string | number;
   @property() declare title: string;
@@ -280,6 +283,19 @@ export class ChillersContinueCard extends LitElement {
     this.glarePos = { x: 50, y: 50 };
   }
 
+  override updated(changedProperties: Map<string, unknown>) {
+    super.updated(changedProperties);
+    if (
+      (changedProperties.has('backdropUrl') || changedProperties.has('posterUrl')) &&
+      !this.imageLoaded
+    ) {
+      const src = this.backdropUrl || this.posterUrl;
+      if (src && _loadedImageCache.has(src)) {
+        this.imageLoaded = true;
+      }
+    }
+  }
+
   private getImageUrl(src: string | undefined, width: number): string {
     if (!src) return '';
     if (src.includes('image.tmdb.org')) {
@@ -334,6 +350,8 @@ export class ChillersContinueCard extends LitElement {
 
   private handleImageLoad() {
     this.imageLoaded = true;
+    const src = this.backdropUrl || this.posterUrl;
+    if (src) _loadedImageCache.add(src);
   }
 
   render() {

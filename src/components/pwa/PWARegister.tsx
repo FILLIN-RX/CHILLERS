@@ -15,7 +15,9 @@ export default function PWARegister() {
       const register = () => {
         if (!registrationPromise) {
           registrationPromise = navigator.serviceWorker.register("/sw.js").then((reg) => {
-            console.log("[PWA] Service Worker actif:", reg.scope);
+            if (process.env.NODE_ENV === "development") {
+              console.log("[PWA] Service Worker actif:", reg.scope);
+            }
             return reg;
           });
           registrationPromise.catch((err) => console.warn("[PWA] Erreur Service Worker:", err));
