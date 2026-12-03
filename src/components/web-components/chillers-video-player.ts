@@ -7,6 +7,13 @@ export class ChillersVideoPlayer extends LitElement {
   @property() declare poster?: string;
   @property({ type: Boolean }) declare autoplay: boolean;
   @property({ type: Boolean }) declare muted: boolean;
+  @property() declare subtitles?: string; // JSON string
+  @property({ type: Boolean, attribute: 'has-next-episode' }) declare hasNextEpisode: boolean;
+  @property({ attribute: 'next-episode-label' }) declare nextEpisodeLabel?: string;
+  @property({ attribute: 'audio-version' }) declare audioVersion?: string;
+  @property({ type: Number, attribute: 'skip-intro-start' }) declare skipIntroStart?: number;
+  @property({ type: Number, attribute: 'skip-intro-end' }) declare skipIntroEnd?: number;
+  @property({ type: Number, attribute: 'skip-outro-start' }) declare skipOutroStart?: number;
 
   @state() private declare isPlaying: boolean;
   @state() private declare currentTime: number;
@@ -21,12 +28,39 @@ export class ChillersVideoPlayer extends LitElement {
   @state() private declare isPiP: boolean;
   @state() private declare isBuffering: boolean;
 
+  // New state for subtitles
+  @state() private declare parsedSubtitles: Array<{ label: string; src: string; lang: string; default?: boolean }>;
+  @state() private declare currentSubtitleTrack: number | null;
+  @state() private declare showSubtitleMenu: boolean;
+
+  // New state for next episode
+  @state() private declare showNextEpisodeOverlay: boolean;
+  @state() private declare nextEpisodeCountdown: number;
+
+  // New state for theater mode
+  @state() private declare isTheaterMode: boolean;
+
+  // New state for portrait detection
+  @state() private declare isPortraitVideo: boolean;
+  @state() private declare portraitPromptDismissed: boolean;
+
+  // New state for audio tracks
+  @state() private declare audioTracks: Array<{ id: number; name: string; lang: string }>;
+  @state() private declare currentAudioTrack: number;
+  @state() private declare showAudioMenu: boolean;
+
+  // New state for improved UI/UX
+  @state() private declare feedbackIcon: { type: 'play' | 'pause' | 'forward' | 'backward'; key: number } | null;
+  @state() private declare hoverTime: number | null;
+  @state() private declare hoverX: number | null;
+
   private videoRef?: HTMLVideoElement;
   private hlsRef?: Hls;
   private animationFrameId?: number;
   private hideControlsTimer?: number;
   private timeUpdateDebounceTimer?: number;
   private keydownListener?: (e: KeyboardEvent) => void;
+  private nextEpisodeCountdownInterval?: number;
 
   static styles = css`
     :host {
@@ -398,6 +432,252 @@ export class ChillersVideoPlayer extends LitElement {
       aspect-ratio: unset;
       height: 100vh;
     }
+
+    /* Theater mode */
+    :host([theater-mode]) {
+      max-width: 95vw;
+      margin: 0 auto;
+    }
+
+    /* Center feedback icon */
+    .center-feedback {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80px;
+      height: 80px;
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: feedbackPulse 0.6s ease;
+      pointer-events: none;
+      z-index: 15;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .center-feedback svg {
+      width: 32px;
+      height: 32px;
+      fill: white;
+    }
+
+    @keyframes feedbackPulse {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+    }
+
+    /* Timeline tooltip */
+    .timeline-tooltip {
+      position: absolute;
+      bottom: 100%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.9);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 20;
+    }
+
+    /* Next episode overlay */
+    .next-episode-overlay {
+      position: absolute;
+      bottom: 80px;
+      right: 24px;
+      background: rgba(28, 28, 30, 0.95);
+      backdrop-filter: blur(16px);
+      border-radius: 12px;
+      padding: 20px;
+      min-width: 280px;
+      z-index: 15;
+      animation: slideInRight 0.3s ease;
+    }
+
+    .next-episode-title {
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 16px 0;
+    }
+
+    .next-episode-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .next-episode-button {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .next-episode-button:hover {
+      background: #dc2626;
+    }
+
+    .next-episode-countdown {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 14px;
+      text-align: center;
+      margin: 0;
+    }
+
+    .next-episode-cancel {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .next-episode-cancel:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Rotate prompt */
+    .rotate-prompt {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      padding: 24px;
+      border-radius: 12px;
+      text-align: center;
+      z-index: 20;
+      max-width: 300px;
+    }
+
+    .rotate-icon {
+      width: 48px;
+      height: 48px;
+      fill: white;
+      margin-bottom: 12px;
+    }
+
+    .rotate-prompt p {
+      color: white;
+      font-size: 14px;
+      margin: 0 0 16px 0;
+    }
+
+    .rotate-dismiss {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .rotate-dismiss:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Skip intro/outro buttons */
+    .skip-intro-button,
+    .skip-outro-button {
+      position: absolute;
+      bottom: 80px;
+      right: 24px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      z-index: 15;
+      font-size: 14px;
+    }
+
+    .skip-intro-button:hover,
+    .skip-outro-button:hover {
+      background: white;
+      transform: scale(1.05);
+    }
+
+    /* Subtitle and audio menus */
+    .subtitle-container,
+    .audio-container {
+      position: relative;
+    }
+
+    .subtitle-menu,
+    .audio-menu {
+      position: absolute;
+      bottom: 100%;
+      right: 0;
+      background: rgba(28, 28, 30, 0.95);
+      backdrop-filter: blur(12px);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      min-width: 150px;
+      max-height: 300px;
+      overflow-y: auto;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .subtitle-menu.show,
+    .audio-menu.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .subtitle-option,
+    .audio-option {
+      padding: 12px 16px;
+      color: white;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    .subtitle-option:hover,
+    .audio-option:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .subtitle-option.active,
+    .audio-option.active {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    .subtitle-option.active::after,
+    .audio-option.active::after {
+      content: '✓';
+      margin-left: 8px;
+    }
   `;
 
   constructor() {
@@ -418,12 +698,36 @@ export class ChillersVideoPlayer extends LitElement {
     this.isFullscreen = false;
     this.isPiP = false;
     this.isBuffering = false;
+    
+    // Initialize new props
+    this.hasNextEpisode = false;
+    this.parsedSubtitles = [];
+    this.currentSubtitleTrack = null;
+    this.showSubtitleMenu = false;
+    this.showNextEpisodeOverlay = false;
+    this.nextEpisodeCountdown = 0;
+    this.isTheaterMode = false;
+    this.isPortraitVideo = false;
+    this.portraitPromptDismissed = false;
+    this.audioTracks = [];
+    this.currentAudioTrack = -1;
+    this.showAudioMenu = false;
+    this.feedbackIcon = null;
+    this.hoverTime = null;
+    this.hoverX = null;
   }
 
   connectedCallback() {
     super.connectedCallback();
     this.startTimelineAnimation();
     this.setupKeyboardShortcuts();
+    
+    // Load theater mode preference from localStorage
+    const theaterPref = localStorage.getItem('chillers_theater_mode');
+    if (theaterPref === 'true') {
+      this.isTheaterMode = true;
+      this.setAttribute('theater-mode', '');
+    }
   }
 
   disconnectedCallback() {
@@ -436,6 +740,9 @@ export class ChillersVideoPlayer extends LitElement {
     }
     if (this.timeUpdateDebounceTimer) {
       clearTimeout(this.timeUpdateDebounceTimer);
+    }
+    if (this.nextEpisodeCountdownInterval) {
+      clearInterval(this.nextEpisodeCountdownInterval);
     }
   }
 
@@ -451,10 +758,12 @@ export class ChillersVideoPlayer extends LitElement {
         case 'ArrowLeft':
           e.preventDefault();
           this.seek(this.currentTime - 10);
+          this.triggerFeedback('backward');
           break;
         case 'ArrowRight':
           e.preventDefault();
           this.seek(this.currentTime + 10);
+          this.triggerFeedback('forward');
           break;
         case 'ArrowUp':
           e.preventDefault();
@@ -471,6 +780,20 @@ export class ChillersVideoPlayer extends LitElement {
         case 'KeyM':
           e.preventDefault();
           this.toggleMute();
+          break;
+        case 'KeyT':
+          e.preventDefault();
+          this.toggleTheater();
+          break;
+        case 'KeyC':
+          e.preventDefault();
+          this.cycleSubtitles();
+          break;
+        case 'KeyN':
+          e.preventDefault();
+          if (this.hasNextEpisode) {
+            this.skipToNext();
+          }
           break;
       }
     };
@@ -489,6 +812,7 @@ export class ChillersVideoPlayer extends LitElement {
         this.currentTime = this.videoRef.currentTime;
         this.duration = this.videoRef.duration || 0;
         this.updateBuffered();
+        this.checkNextEpisodeOverlay();
       }
       this.animationFrameId = requestAnimationFrame(updateTimeline);
     };
@@ -558,6 +882,17 @@ export class ChillersVideoPlayer extends LitElement {
           }
         });
 
+        // Listen for audio tracks
+        hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_event, data) => {
+          if (data && data.audioTracks) {
+            this.audioTracks = data.audioTracks.map((t: any, idx: number) => ({
+              id: idx,
+              name: t.name || t.lang || `Track ${idx + 1}`,
+              lang: t.lang || 'unknown'
+            }));
+          }
+        });
+
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (data.fatal) {
             switch (data.type) {
@@ -613,10 +948,36 @@ export class ChillersVideoPlayer extends LitElement {
     // Setup HLS if needed
     this.setupHls(video);
 
+    // Parse and load subtitles
+    if (this.subtitles) {
+      try {
+        this.parsedSubtitles = typeof this.subtitles === 'string' 
+          ? JSON.parse(this.subtitles) 
+          : this.subtitles;
+        
+        // Add track elements to video
+        this.parsedSubtitles.forEach((sub, index) => {
+          const track = document.createElement('track');
+          track.kind = 'subtitles';
+          track.src = sub.src;
+          track.srclang = sub.lang;
+          track.label = sub.label;
+          if (sub.default) {
+            track.default = true;
+            this.currentSubtitleTrack = index;
+          }
+          video.appendChild(track);
+        });
+      } catch (err) {
+        console.error('Failed to parse subtitles', err);
+      }
+    }
+
     // Video event listeners
     video.addEventListener('play', () => {
       this.isPlaying = true;
       this.scheduleHideControls();
+      this.triggerFeedback('play');
       this.dispatchEvent(
         new CustomEvent('chillers-video-play', {
           bubbles: true,
@@ -629,6 +990,7 @@ export class ChillersVideoPlayer extends LitElement {
     video.addEventListener('pause', () => {
       this.isPlaying = false;
       this.showControls = true;
+      this.triggerFeedback('pause');
       this.dispatchEvent(
         new CustomEvent('chillers-video-pause', {
           bubbles: true,
@@ -676,6 +1038,17 @@ export class ChillersVideoPlayer extends LitElement {
 
     video.addEventListener('loadedmetadata', () => {
       this.duration = video.duration;
+      
+      // Check for portrait video
+      const videoWidth = video.videoWidth;
+      const videoHeight = video.videoHeight;
+      this.isPortraitVideo = videoHeight > videoWidth;
+      
+      // Show rotate prompt on mobile only
+      const isMobile = window.innerWidth < 768 || 'ontouchstart' in window;
+      if (this.isPortraitVideo && isMobile && !this.portraitPromptDismissed) {
+        // Will be shown in render
+      }
     });
 
     video.addEventListener('volumechange', () => {
@@ -745,6 +1118,8 @@ export class ChillersVideoPlayer extends LitElement {
 
   private toggleQualityMenu() {
     this.showQualityMenu = !this.showQualityMenu;
+    this.showSubtitleMenu = false;
+    this.showAudioMenu = false;
   }
 
   private async toggleFullscreen() {
@@ -802,6 +1177,201 @@ export class ChillersVideoPlayer extends LitElement {
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
+  // NEW: Subtitle methods
+  private toggleSubtitleMenu() {
+    this.showSubtitleMenu = !this.showSubtitleMenu;
+    this.showQualityMenu = false;
+    this.showAudioMenu = false;
+  }
+
+  private setSubtitle(index: number | null) {
+    if (!this.videoRef) return;
+    
+    const tracks = this.videoRef.textTracks;
+    for (let i = 0; i < tracks.length; i++) {
+      const track = tracks[i];
+      if (track) {
+        (track as TextTrack).mode = i === index ? 'showing' : 'hidden';
+      }
+    }
+    
+    this.currentSubtitleTrack = index;
+    this.showSubtitleMenu = false;
+    
+    this.dispatchEvent(
+      new CustomEvent('chillers-video-subtitle-change', {
+        bubbles: true,
+        composed: true,
+        detail: { 
+          lang: index !== null && this.parsedSubtitles[index] ? this.parsedSubtitles[index].lang : null,
+          label: index !== null && this.parsedSubtitles[index] ? this.parsedSubtitles[index].label : null
+        },
+      })
+    );
+  }
+
+  private cycleSubtitles() {
+    if (this.parsedSubtitles.length === 0) return;
+    
+    if (this.currentSubtitleTrack === null) {
+      this.setSubtitle(0);
+    } else if (this.currentSubtitleTrack < this.parsedSubtitles.length - 1) {
+      this.setSubtitle(this.currentSubtitleTrack + 1);
+    } else {
+      this.setSubtitle(null);
+    }
+  }
+
+  // NEW: Next episode methods
+  private checkNextEpisodeOverlay() {
+    if (!this.hasNextEpisode || this.duration === 0) return;
+    
+    const shouldShow = 
+      (this.currentTime >= this.duration * 0.9) || 
+      (this.duration - this.currentTime <= 30);
+    
+    if (shouldShow && !this.showNextEpisodeOverlay) {
+      this.showNextEpisodeOverlay = true;
+      this.nextEpisodeCountdown = 10;
+      this.startNextEpisodeCountdown();
+    }
+  }
+
+  private startNextEpisodeCountdown() {
+    if (this.nextEpisodeCountdownInterval) {
+      clearInterval(this.nextEpisodeCountdownInterval);
+    }
+    
+    this.nextEpisodeCountdownInterval = window.setInterval(() => {
+      if (this.nextEpisodeCountdown > 0) {
+        this.nextEpisodeCountdown--;
+        if (this.nextEpisodeCountdown === 0) {
+          this.skipToNext();
+        }
+      }
+    }, 1000);
+  }
+
+  private skipToNext() {
+    this.showNextEpisodeOverlay = false;
+    if (this.nextEpisodeCountdownInterval) {
+      clearInterval(this.nextEpisodeCountdownInterval);
+    }
+    
+    this.dispatchEvent(
+      new CustomEvent('chillers-video-next-episode', {
+        bubbles: true,
+        composed: true,
+        detail: { triggeredBy: this.nextEpisodeCountdown === 0 ? 'countdown' : 'button' },
+      })
+    );
+  }
+
+  private cancelNext() {
+    this.showNextEpisodeOverlay = false;
+    if (this.nextEpisodeCountdownInterval) {
+      clearInterval(this.nextEpisodeCountdownInterval);
+    }
+  }
+
+  // NEW: Theater mode methods
+  private toggleTheater() {
+    this.isTheaterMode = !this.isTheaterMode;
+    
+    if (this.isTheaterMode) {
+      this.setAttribute('theater-mode', '');
+    } else {
+      this.removeAttribute('theater-mode');
+    }
+    
+    localStorage.setItem('chillers_theater_mode', this.isTheaterMode.toString());
+    
+    this.dispatchEvent(
+      new CustomEvent('chillers-video-theater-toggle', {
+        bubbles: true,
+        composed: true,
+        detail: { active: this.isTheaterMode },
+      })
+    );
+  }
+
+  // NEW: Audio track methods
+  private toggleAudioMenu() {
+    this.showAudioMenu = !this.showAudioMenu;
+    this.showQualityMenu = false;
+    this.showSubtitleMenu = false;
+  }
+
+  private changeAudioTrack(id: number) {
+    if (!this.hlsRef) return;
+    
+    this.hlsRef.audioTrack = id;
+    this.currentAudioTrack = id;
+    this.showAudioMenu = false;
+    
+    const track = this.audioTracks.find(t => t.id === id);
+    if (track) {
+      this.dispatchEvent(
+        new CustomEvent('chillers-video-audio-change', {
+          bubbles: true,
+          composed: true,
+          detail: { trackId: id, lang: track.lang, name: track.name },
+        })
+      );
+    }
+  }
+
+  // NEW: Feedback methods
+  private triggerFeedback(type: 'play' | 'pause' | 'forward' | 'backward') {
+    this.feedbackIcon = { type, key: Date.now() };
+    setTimeout(() => {
+      this.feedbackIcon = null;
+    }, 600);
+  }
+
+  // NEW: Timeline hover methods
+  private handleTimelineMouseMove(e: MouseEvent) {
+    const timeline = e.currentTarget as HTMLElement;
+    const rect = timeline.getBoundingClientRect();
+    this.hoverX = e.clientX - rect.left;
+    const percent = this.hoverX / rect.width;
+    this.hoverTime = percent * this.duration;
+  }
+
+  private handleTimelineMouseLeave() {
+    this.hoverTime = null;
+    this.hoverX = null;
+  }
+
+  // NEW: Skip intro/outro methods
+  private skipIntro() {
+    if (this.skipIntroEnd) {
+      this.seek(this.skipIntroEnd);
+    }
+  }
+
+  private skipOutro() {
+    if (this.duration) {
+      this.seek(this.duration - 1);
+    }
+  }
+
+  private shouldShowSkipIntro(): boolean {
+    return !!(
+      this.skipIntroStart !== undefined &&
+      this.skipIntroEnd !== undefined &&
+      this.currentTime >= this.skipIntroStart &&
+      this.currentTime < this.skipIntroEnd
+    );
+  }
+
+  private shouldShowSkipOutro(): boolean {
+    return !!(
+      this.skipOutroStart !== undefined &&
+      this.currentTime >= this.skipOutroStart
+    );
+  }
+
   private dispatchVideoError(error: string) {
     this.dispatchEvent(
       new CustomEvent('chillers-video-error', {
@@ -833,14 +1403,87 @@ export class ChillersVideoPlayer extends LitElement {
         <!-- Loading spinner -->
         <div class="loading-spinner ${this.isBuffering ? 'show' : ''}"></div>
 
+        <!-- Center feedback -->
+        ${this.feedbackIcon ? html`
+          <div class="center-feedback" key=${this.feedbackIcon.key}>
+            ${this.feedbackIcon.type === 'play' ? html`
+              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+            ` : ''}
+            ${this.feedbackIcon.type === 'pause' ? html`
+              <svg viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" /></svg>
+            ` : ''}
+            ${this.feedbackIcon.type === 'forward' ? html`<div>+10s</div>` : ''}
+            ${this.feedbackIcon.type === 'backward' ? html`<div>-10s</div>` : ''}
+          </div>
+        ` : ''}
+
+        <!-- Portrait prompt -->
+        ${this.isPortraitVideo && !this.portraitPromptDismissed ? html`
+          <div class="rotate-prompt">
+            <svg class="rotate-icon" viewBox="0 0 24 24">
+              <path fill="currentColor" d="M16.48 2.52c3.27 1.55 5.61 4.72 5.97 8.48h1.5C23.44 4.84 18.29 0 12 0l-.66.03 3.81 3.81 1.33-1.32zm-6.25-.77c-.59-.59-1.54-.59-2.12 0L1.75 8.11c-.59.59-.59 1.54 0 2.12l12.02 12.02c.59.59 1.54.59 2.12 0l6.36-6.36c.59-.59.59-1.54 0-2.12L10.23 1.75zm4.6 19.44L2.81 9.17l6.36-6.36 12.02 12.02-6.36 6.36zm-7.31.29C4.25 19.94 1.91 16.76 1.55 13H.05C.56 19.16 5.71 24 12 24l.66-.03-3.81-3.81-1.33 1.32z"/>
+            </svg>
+            <p>Rotate your device for better viewing</p>
+            <button class="rotate-dismiss" @click=${() => this.portraitPromptDismissed = true}>
+              Dismiss
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- Skip intro button -->
+        ${this.shouldShowSkipIntro() ? html`
+          <button class="skip-intro-button" @click=${this.skipIntro}>
+            Skip Intro →
+          </button>
+        ` : ''}
+
+        <!-- Skip outro button -->
+        ${this.shouldShowSkipOutro() ? html`
+          <button class="skip-outro-button" @click=${this.skipOutro}>
+            Skip Outro →
+          </button>
+        ` : ''}
+
+        <!-- Next episode overlay -->
+        ${this.showNextEpisodeOverlay ? html`
+          <div class="next-episode-overlay">
+            <p class="next-episode-title">
+              ${this.nextEpisodeLabel || 'Épisode suivant'}
+            </p>
+            <div class="next-episode-actions">
+              <button class="next-episode-button" @click=${this.skipToNext}>
+                Play Now
+              </button>
+              ${this.nextEpisodeCountdown > 0 ? html`
+                <p class="next-episode-countdown">
+                  Starting in ${this.nextEpisodeCountdown}s
+                </p>
+              ` : ''}
+              <button class="next-episode-cancel" @click=${this.cancelNext}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ` : ''}
+
         <!-- Controls overlay -->
         <div class="controls-overlay ${this.showControls ? '' : 'hidden'}">
           <!-- Timeline -->
           <div class="timeline-container">
-            <div class="timeline" @click=${this.handleTimelineClick}>
+            <div 
+              class="timeline" 
+              @click=${this.handleTimelineClick}
+              @mousemove=${this.handleTimelineMouseMove}
+              @mouseleave=${this.handleTimelineMouseLeave}
+            >
               <div class="buffer-bar" style="width: ${this.bufferedPercent}%"></div>
               <div class="progress-bar" style="width: ${progressPercent}%"></div>
               <div class="scrubber" style="left: ${progressPercent}%"></div>
+              ${this.hoverTime !== null && this.hoverX !== null ? html`
+                <div class="timeline-tooltip" style="left: ${this.hoverX}px">
+                  ${this.formatTime(this.hoverTime)}
+                </div>
+              ` : ''}
             </div>
           </div>
 
@@ -887,6 +1530,54 @@ export class ChillersVideoPlayer extends LitElement {
                 </div>
               </div>
 
+              <!-- Subtitles -->
+              ${this.parsedSubtitles.length > 0 ? html`
+                <div class="subtitle-container">
+                  <button class="control-button" @click=${this.toggleSubtitleMenu} aria-label="Subtitles">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"/>
+                    </svg>
+                  </button>
+                  <div class="subtitle-menu ${this.showSubtitleMenu ? 'show' : ''}">
+                    <div 
+                      class="subtitle-option ${this.currentSubtitleTrack === null ? 'active' : ''}"
+                      @click=${() => this.setSubtitle(null)}
+                    >
+                      Off
+                    </div>
+                    ${this.parsedSubtitles.map((sub, idx) => html`
+                      <div 
+                        class="subtitle-option ${this.currentSubtitleTrack === idx ? 'active' : ''}"
+                        @click=${() => this.setSubtitle(idx)}
+                      >
+                        ${sub.label}
+                      </div>
+                    `)}
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- Audio tracks -->
+              ${this.audioTracks.length > 0 ? html`
+                <div class="audio-container">
+                  <button class="control-button" @click=${this.toggleAudioMenu} aria-label="Audio">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.2-1.75 4.45-4H15V6h4V3h-7z"/>
+                    </svg>
+                  </button>
+                  <div class="audio-menu ${this.showAudioMenu ? 'show' : ''}">
+                    ${this.audioTracks.map((track) => html`
+                      <div 
+                        class="audio-option ${this.currentAudioTrack === track.id ? 'active' : ''}"
+                        @click=${() => this.changeAudioTrack(track.id)}
+                      >
+                        ${track.name}
+                      </div>
+                    `)}
+                  </div>
+                </div>
+              ` : ''}
+
               <!-- Quality selector -->
               ${this.qualityLevels.length > 0
                 ? html`
@@ -919,6 +1610,18 @@ export class ChillersVideoPlayer extends LitElement {
                     </div>
                   `
                 : ''}
+
+              <!-- Theater mode -->
+              <button class="control-button" @click=${this.toggleTheater} aria-label="Theater mode">
+                ${this.isTheaterMode 
+                  ? html`<svg viewBox="0 0 24 24">
+                      <path d="M19 7H5c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 8H5V9h14v6z"/>
+                    </svg>`
+                  : html`<svg viewBox="0 0 24 24">
+                      <path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/>
+                    </svg>`
+                }
+              </button>
 
               <!-- PiP -->
               <button class="control-button" @click=${this.togglePiP} aria-label="Picture-in-Picture">

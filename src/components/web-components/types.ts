@@ -46,6 +46,20 @@ export interface ChillersVideoPlayerProps {
   poster?: string;
   autoplay?: boolean;
   muted?: boolean;
+  subtitles?: SubtitleTrack[] | string; // Array or JSON string for attribute
+  hasNextEpisode?: boolean;
+  nextEpisodeLabel?: string;
+  audioVersion?: 'fr' | 'vostfr' | 'en';
+  skipIntroStart?: number;
+  skipIntroEnd?: number;
+  skipOutroStart?: number;
+}
+
+export interface SubtitleTrack {
+  label: string;
+  src: string;
+  lang: string;
+  default?: boolean;
 }
 
 export interface ChillersVideoPlayEvent extends CustomEvent {
@@ -66,6 +80,22 @@ export interface ChillersVideoTimeUpdateEvent extends CustomEvent {
 
 export interface ChillersVideoErrorEvent extends CustomEvent {
   detail: { error: string; currentTime: number; duration: number };
+}
+
+export interface ChillersVideoNextEpisodeEvent extends CustomEvent {
+  detail: { triggeredBy: 'countdown' | 'button' };
+}
+
+export interface ChillersVideoAudioChangeEvent extends CustomEvent {
+  detail: { trackId: number; lang: string; name: string };
+}
+
+export interface ChillersVideoSubtitleChangeEvent extends CustomEvent {
+  detail: { lang: string | null; label: string | null };
+}
+
+export interface ChillersVideoTheaterToggleEvent extends CustomEvent {
+  detail: { active: boolean };
 }
 
 export interface ChillersSportsMatchProps {

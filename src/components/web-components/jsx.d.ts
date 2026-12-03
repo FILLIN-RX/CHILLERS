@@ -43,6 +43,13 @@ declare module 'react' {
         poster?: string;
         autoplay?: boolean;
         muted?: boolean;
+        subtitles?: string; // JSON string
+        'has-next-episode'?: boolean;
+        'next-episode-label'?: string;
+        'audio-version'?: string;
+        'skip-intro-start'?: number;
+        'skip-intro-end'?: number;
+        'skip-outro-start'?: number;
         class?: string;
       };
       'chillers-sports-match': React.DetailedHTMLProps<
