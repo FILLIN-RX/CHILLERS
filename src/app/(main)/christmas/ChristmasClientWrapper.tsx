@@ -61,6 +61,13 @@ export default function ChristmasClientWrapper({
   const [showSuggestion, setShowSuggestion] = useState(false);
   const pickerIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Infinite scroll states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [additionalMovies, setAdditionalMovies] = useState<MovieOrShow[]>([]);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const observerRef = useRef<HTMLDivElement>(null);
+
   // Resolve all promises
   useEffect(() => {
     let cancelled = false;
@@ -271,6 +278,50 @@ export default function ChristmasClientWrapper({
     };
   }, []);
 
+  // Load more movies on scroll
+  const loadMoreMovies = useCallback(async () => {
+    if (isLoadingMore || !hasMore) return;
+    
+    setIsLoadingMore(true);
+    try {
+      const nextPage = currentPage + 1;
+      const { getChristmasMovies } = await import("@/services/media");
+      const moreMovies = await getChristmasMovies(nextPage);
+      
+      if (moreMovies.length === 0) {
+        setHasMore(false);
+      } else {
+        setAdditionalMovies(prev => [...prev, ...moreMovies]);
+        setCurrentPage(nextPage);
+      }
+    } catch (error) {
+      console.error("Failed to load more Christmas movies:", error);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [currentPage, isLoadingMore, hasMore]);
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    if (!observerRef.current || !popularReady) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const target = entries[0];
+        if (target.isIntersecting && !isLoadingMore && hasMore) {
+          loadMoreMovies();
+        }
+      },
+      { rootMargin: '400px' }
+    );
+
+    observer.observe(observerRef.current);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [loadMoreMovies, isLoadingMore, hasMore, popularReady]);
+
   return (
     <div className="flex-1 flex flex-col relative min-h-screen">
       {/* Fixed Christmas Background - Blends with topbar */}
@@ -463,7 +514,7 @@ export default function ChristmasClientWrapper({
                 </h2>
                 
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4 lg:gap-5">
-                  {[...filteredPopular, ...filteredComedies, ...filteredClassics, ...filteredSeries, ...filteredFamily, ...filteredRecent, ...filteredAnimated]
+                  {[...filteredPopular, ...filteredComedies, ...filteredClassics, ...filteredSeries, ...filteredFamily, ...filteredRecent, ...filteredAnimated, ...additionalMovies]
                     .filter((item, index, self) => self.findIndex(i => i.id === item.id) === index)
                     .map((item) => {
                       const badge = getAudioBadge(item);
@@ -488,6 +539,19 @@ export default function ChristmasClientWrapper({
                         />
                       );
                     })}
+                </div>
+
+                {/* Infinite scroll trigger */}
+                <div ref={observerRef} className="h-20 flex items-center justify-center mt-8">
+                  {isLoadingMore && (
+                    <div className="flex items-center gap-3">
+                      <div className="h-6 w-6 border-3 border-white/20 border-t-white rounded-full animate-spin" />
+                      <span className="text-sm text-white/50">Chargement...</span>
+                    </div>
+                  )}
+                  {!hasMore && !isLoadingMore && (
+                    <span className="text-sm text-white/40">🎄 Tous les films de Noël ont été chargés</span>
+                  )}
                 </div>
               </>
             )}
