@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Play, CircleNotch } from "@phosphor-icons/react";
+import { Snowflake, CircleNotch } from "@phosphor-icons/react";
 import type { LiveChannel } from "@/types/live";
 
 const UNIQUE_COVER_POOL = [
@@ -127,7 +127,7 @@ export default function ChannelPosterCard({
         {/* Overlay lecture au survol (seul élément autorisé sur l'image) */}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
           <div className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xl shadow-red-600/50 scale-75 group-hover:scale-100 transition-transform duration-300">
-            <Play weight="fill" className="w-5 h-5 ml-0.5" />
+            <Snowflake weight="fill" className="w-5 h-5 ml-0.5" />
           </div>
         </div>
 

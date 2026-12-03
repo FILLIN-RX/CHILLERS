@@ -22,7 +22,7 @@ import NotificationModal from "@/components/NotificationModal";
 import AuthModal from "@/components/AuthModal";
 import DownloadModal from "@/features/downloads/DownloadModal";
 import UpgradeModal from "@/components/UpgradeModal";
-import MovieCard from "@/components/MovieCard";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
 import ReleaseReminderButton from "@/components/ReleaseReminderButton";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
 import MediaDetailSkeleton from "@/components/MediaDetailSkeleton";
@@ -32,12 +32,12 @@ import AddToPlaylistModal from "@/components/AddToPlaylistModal";
 import Button from "@/components/Button";
 import CardImage from "@/components/CardImage";
 import MediaLogo from "@/components/MediaLogo";
-import { ChristmasGarland } from "@/components/christmas/ChristmasEffects";
 import LiquidGlassIndicator from "@/components/ui/LiquidGlassIndicator";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { ArrowLeft, Play, Star, Clock, CalendarBlank, FilmSlate, CaretDown, DownloadSimple, ShareNetwork, Sparkle, BookmarkSimple, ListNumbers } from '@phosphor-icons/react';
+import { ArrowLeft, Snowflake, Star, Clock, CalendarBlank, FilmSlate, CaretDown, DownloadSimple, ShareNetwork, Sparkle, BookmarkSimple, ListNumbers } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { userService } from '@/services/user';
+import ChristmasGarland from "@/components/christmas/ChristmasGarland";
 
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
@@ -326,6 +326,7 @@ function MediaDetailPage({ initialItem, initialSimilar }: MediaPageProps) {
 
   return (
     <div className="flex-1 flex flex-col text-white pb-20 sm:pb-0">
+      <ChristmasGarland />
       {/* Le backdrop continue sous le hero : image floutée, assombrie pour la lisibilité */}
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#1F1F1F]">
         {(item.backdropUrl || item.backdropOriginalUrl) && (
@@ -354,7 +355,6 @@ function MediaDetailPage({ initialItem, initialSimilar }: MediaPageProps) {
 
       {/* 1. HERO SECTION */}
       <div className="relative flex w-full flex-col justify-end overflow-hidden sm:min-h-[70vh] sm:max-h-[750px] lg:h-[78vh]">
-        <ChristmasGarland />
         <img src="/noel/tree.svg" alt="" aria-hidden="true" className="christmas-tree-hero" />
         {heroImageUrl ? (
           <>
@@ -519,7 +519,7 @@ function MediaDetailPage({ initialItem, initialSimilar }: MediaPageProps) {
                     variant="primary"
                     size="md"
                     text="Play"
-                    leftIcon={<Play className="h-4 w-4 fill-current" />}
+                    leftIcon={<Snowflake className="h-4 w-4 fill-current" />}
                     ariaLabel={`Play ${item?.title || ""}`}
                     className="max-sm:flex-1 max-sm:!bg-white max-sm:!text-black max-sm:border-white max-sm:shadow-none sm:w-auto"
                   />
@@ -781,15 +781,31 @@ function MediaDetailPage({ initialItem, initialSimilar }: MediaPageProps) {
               <span className="text-xs text-zinc-400 font-semibold">{similar.length} titres</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
-              {similar.map((sim) => (
-                <MovieCard
-                  key={sim.id}
-                  item={sim}
-                  variant="grid-poster"
-                  onOpenDetails={(m) => router.push(`/media/${m.id}`)}
-                  onPlay={(m) => router.push(`/watch/${m.id}?type=movie`)}
-                />
-              ))}
+              {similar.map((sim) => {
+                const badge = sim.langueAudio && sim.langueAudio !== "UNKNOWN"
+                  ? (sim.isFrenchAudio ? "VF" : sim.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const type = sim.type === "series" ? "SÉRIE" : sim.type === "anime" ? "ANIME" : "FILM";
+                const detailsUrl = `/media/${sim.id}`;
+                
+                return (
+                  <ChillersCardWrapper
+                    key={sim.id}
+                    movieId={sim.id}
+                    title={sim.title}
+                    posterUrl={sim.posterUrl}
+                    backdropUrl={sim.backdropUrl}
+                    rating={sim.rating}
+                    year={sim.year}
+                    type={type}
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) => router.push(`/watch/${sim.id}?type=movie`)}
+                    onDetails={(detail) => router.push(`/media/${sim.id}`)}
+                  />
+                );
+              })}
             </div>
           </section>
         )}
@@ -1049,32 +1065,48 @@ function MediaListingPage() {
       {/* Grille de cartes (scroll infini) */}
       <div className="px-2 sm:px-6 md:px-12 lg:px-[3%] pt-2">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3 md:gap-4">
-          {visibleItems.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <MovieCard
-                item={item}
-                variant="grid-poster"
-                onPlay={handlePlay}
-                onOpenDetails={handleOpenDetails}
-              />
-              {type === "movies" || type === "series" || type === "anime" ? (
-                <>
-                  {(index + 1) % 20 === 0 && (
-                    <HilltopAd zone={getHilltopZoneForSlot((index + 1) / 20)} className="col-span-full flex w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] sm:hidden" />
-                  )}
-                  {(index + 1) % 30 === 0 && (
-                    <HilltopAd zone={getHilltopZoneForSlot((index + 1) / 30)} className="col-span-full hidden w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] sm:flex md:hidden" />
-                  )}
-                  {(index + 1) % 40 === 0 && (
-                    <HilltopAd zone={getHilltopZoneForSlot((index + 1) / 40)} className="col-span-full hidden w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] md:flex lg:hidden" />
-                  )}
-                  {(index + 1) % 80 === 0 && (
-                    <HilltopAd zone={getHilltopZoneForSlot((index + 1) / 80)} className="col-span-full hidden w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] lg:flex" />
-                  )}
-                </>
-              ) : null}
-            </React.Fragment>
-          ))}
+          {visibleItems.map((item, index) => {
+            const badge = item.langueAudio && item.langueAudio !== "UNKNOWN"
+              ? (item.isFrenchAudio ? "VF" : item.langueAudio as 'VF' | 'VOSTFR')
+              : undefined;
+            const itemType = item.type === "series" ? "SÉRIE" : item.type === "anime" ? "ANIME" : "FILM";
+            const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+            
+            return (
+              <React.Fragment key={`item-${item.id}-${index}`}>
+                <ChillersCardWrapper
+                  movieId={item.id}
+                  title={item.title}
+                  posterUrl={item.posterUrl}
+                  backdropUrl={item.backdropUrl}
+                  rating={item.rating}
+                  year={item.year}
+                  type={itemType}
+                  badge={badge}
+                  variant="grid-poster"
+                  detailsUrl={detailsUrl}
+                  onPlay={(detail) => handlePlay(item)}
+                  onDetails={(detail) => handleOpenDetails(item)}
+                />
+                {type === "movies" || type === "series" || type === "anime" ? (
+                  <>
+                    {(index + 1) % 20 === 0 && (
+                      <HilltopAd key={`ad-20-${index}`} zone={getHilltopZoneForSlot((index + 1) / 20)} className="col-span-full flex w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] sm:hidden" />
+                    )}
+                    {(index + 1) % 30 === 0 && (
+                      <HilltopAd key={`ad-30-${index}`} zone={getHilltopZoneForSlot((index + 1) / 30)} className="col-span-full hidden w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] sm:flex md:hidden" />
+                    )}
+                    {(index + 1) % 40 === 0 && (
+                      <HilltopAd key={`ad-40-${index}`} zone={getHilltopZoneForSlot((index + 1) / 40)} className="col-span-full hidden w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] md:flex lg:hidden" />
+                    )}
+                    {(index + 1) % 80 === 0 && (
+                      <HilltopAd key={`ad-80-${index}`} zone={getHilltopZoneForSlot((index + 1) / 80)} className="col-span-full hidden w-full items-center justify-center overflow-hidden rounded-xl bg-white/[0.02] lg:flex" />
+                    )}
+                  </>
+                ) : null}
+              </React.Fragment>
+            );
+          })}
           {(isLoading || isLoadingMore) &&
             Array.from({ length: isLoading ? 15 : 10 }).map((_, i) => (
               <MovieCardSkeleton key={`skeleton-${i}`} variant="grid-poster" />

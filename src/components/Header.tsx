@@ -77,15 +77,30 @@ function HeaderComponent({ onSearchClick }: HeaderProps) {
       <header
         ref={headerRef}
         style={{ top: "var(--network-banner-height, 0px)" }}
-        className={`fixed left-0 w-full z-40 select-none [app-region:drag] transition-all duration-300 ease-out ${
+        className={`fixed left-0 w-full z-40 select-none [app-region:drag] transition-all duration-300 ease-out overflow-hidden ${
           isDetailPage && !isWatchPage && !isSeasonPage ? "max-sm:hidden" : ""
         } ${isGlass ? "border-b border-white/10 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)]" : "border-b-0"}`}
       >
+        {/* Christmas Background Image */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+        >
+          <Image
+            src="/noel/vecteezy_christmas-greeting-card-with-fir-garland-and-ornaments-on_51890531.jpg"
+            alt=""
+            fill
+            className="object-cover object-center opacity-30"
+            unoptimized
+            priority
+          />
+        </div>
+        
         {/* Verre dépoli : léger au repos, quasi opaque + flou intense au scroll */}
         <div
           aria-hidden
           className={`pointer-events-none absolute inset-0 transition-all duration-300 ${
-            isGlass ? "glass-nav glass-nav-strong backdrop-saturate-150" : "bg-transparent"
+            isGlass ? "glass-nav glass-nav-strong backdrop-saturate-150" : "bg-black/40 backdrop-blur-md"
           }`}
         />
         <div
@@ -162,7 +177,7 @@ function HeaderComponent({ onSearchClick }: HeaderProps) {
                       }`}
                     >
                       <TabIcon className="h-4.5 w-4.5" />
-                      {tab.label}
+                      <span suppressHydrationWarning>{tab.label}</span>
                     </Link>
                   );
                 })}
@@ -176,7 +191,7 @@ function HeaderComponent({ onSearchClick }: HeaderProps) {
                       : "text-zinc-400 hover:text-white"
                   }`}
                 >
-                  {_("nav.categories")}
+                  <span suppressHydrationWarning>{_("nav.categories")}</span>
                 </Link>
               </nav>
             </div>

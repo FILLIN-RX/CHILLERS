@@ -18,6 +18,7 @@ import GoogleAnalytics from "@/components/GoogleAnalytics";
 import CookieNotice from "@/components/CookieNotice";
 import SiteVisitTracker from "@/components/SiteVisitTracker";
 import ChristmasEffects from "@/components/christmas/ChristmasEffects";
+import ChristmasGreetingModal from "@/components/ChristmasGreetingModal";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -253,6 +254,7 @@ export default function RootLayout({
               <PWARegister />
               <SplashScreen />
               <ChristmasEffects snowMode="live" garland={false} />
+              <ChristmasGreetingModal />
               {/* <PWAInstallBanner /> - Désactivé */}
               <NetworkStatusNotifier />
               <AdminShortcut />

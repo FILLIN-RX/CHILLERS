@@ -3,6 +3,7 @@ let continueCardRegistrationPromise: Promise<void> | null = null;
 let videoPlayerRegistrationPromise: Promise<void> | null = null;
 let sportsMatchRegistrationPromise: Promise<void> | null = null;
 let top10CardRegistrationPromise: Promise<void> | null = null;
+let christmasModalRegistrationPromise: Promise<void> | null = null;
 
 export function registerChillersWebComponents() {
   if (typeof window === 'undefined') return;
@@ -92,4 +93,22 @@ export function registerChillersTop10Card() {
     });
   
   return top10CardRegistrationPromise;
+}
+
+export function registerChillersChristmasModal() {
+  if (typeof window === 'undefined') return;
+  if (christmasModalRegistrationPromise) return christmasModalRegistrationPromise;
+  
+  christmasModalRegistrationPromise = import('./chillers-christmas-modal')
+    .then(({ ChillersChristmasModal }) => {
+      if (!customElements.get('chillers-christmas-modal')) {
+        customElements.define('chillers-christmas-modal', ChillersChristmasModal);
+      }
+    })
+    .catch(err => {
+      console.error('Failed to register chillers-christmas-modal:', err);
+      christmasModalRegistrationPromise = null; // Allow retry on failure
+    });
+  
+  return christmasModalRegistrationPromise;
 }

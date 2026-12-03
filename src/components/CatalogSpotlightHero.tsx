@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import type { MovieOrShow } from "@/types/media";
-import { Play, Info, Star, CaretLeft, CaretRight, Sparkle, ListNumbers } from "@phosphor-icons/react";
+import { Snowflake, Info, Star, CaretLeft, CaretRight, Sparkle, ListNumbers } from "@phosphor-icons/react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuthStore } from "@/stores/useAuthStore";
 import AddToPlaylistModal from "@/components/AddToPlaylistModal";
@@ -141,7 +141,7 @@ export default function CatalogSpotlightHero({
                 onClick={() => onPlay(current)}
                 variant="primary"
                 size="md"
-                leftIcon={<Play className="h-4 w-4 fill-current" />}
+                leftIcon={<Snowflake className="h-4 w-4 fill-current" />}
                 ariaLabel={`Regarder ${current.title}`}
                 className="max-sm:!bg-white max-sm:!text-black max-sm:border-white max-sm:shadow-none"
               >

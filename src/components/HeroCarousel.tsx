@@ -4,14 +4,14 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import MediaLogo from "@/components/MediaLogo";
 import type { MovieOrShow } from "@/types/media";
-import { Play, Star, BookmarkSimple } from "@phosphor-icons/react";
+import { Snowflake, Star, BookmarkSimple } from "@phosphor-icons/react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useHydrated } from "@/hooks/useHydrated";
 import Button from "@/components/Button";
-import { ChristmasGarland } from "@/components/christmas/ChristmasEffects";
 import { getMediaTrailerUrl, getMediaLogo } from "@/services/media";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { userService } from "@/services/user";
+import ChristmasGarland from "@/components/christmas/ChristmasGarland";
 
 
 
@@ -229,7 +229,7 @@ export default function HeroCarousel({
         >
           <div className="absolute inset-0 skeleton-loading" aria-hidden="true" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/40 to-transparent pointer-events-none z-[2]" />
-          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/30 to-transparent pointer-events-none z-[2]" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-transparent via-black/20 to-transparent pointer-events-none z-[2]" />
           <div className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-black/80 via-black/20 to-transparent pointer-events-none z-[2]" />
 
           {/* Play Button Skeleton (Desktop) */}
@@ -360,7 +360,7 @@ export default function HeroCarousel({
 
                 {/* Gradient Overlays for Readability */}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/40 to-transparent pointer-events-none z-[2]" />
-                <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 via-black/30 to-transparent pointer-events-none z-[2]" />
+                <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-transparent via-black/20 to-transparent pointer-events-none z-[2]" />
                 <div className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-black/80 via-black/20 to-transparent pointer-events-none z-[2]" />
               </div>
 
@@ -372,7 +372,7 @@ export default function HeroCarousel({
                   className="flex h-14 w-14 sm:h-20 sm:w-20 md:h-24 md:w-24 items-center justify-center rounded-full bg-brand-primary/20 hover:bg-brand-primary/30 border border-brand-primary/50 text-white cursor-pointer transition-all duration-500 hover:scale-110 shadow-3xl hover:shadow-brand-primary/40 group backdrop-blur-sm"
                 >
                   <div className="flex h-10 w-10 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center rounded-full bg-brand-primary christmas-hero-play group-hover:brightness-110 group-hover:scale-105 shadow-md group-hover:shadow-brand-primary/50 transition-all duration-300">
-                    <Play className="h-5 w-5 sm:h-7 sm:w-7 md:h-8 md:w-8 text-white translate-x-0.5" />
+                    <Snowflake className="h-5 w-5 sm:h-7 sm:w-7 md:h-8 md:w-8 text-white translate-x-0.5" />
                   </div>
                 </button>
               </div>
@@ -433,7 +433,7 @@ export default function HeroCarousel({
                       onClick={() => onWatchNow(slide)}
                       variant="primary"
                       size="lg"
-                      leftIcon={<Play className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />}
+                      leftIcon={<Snowflake className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />}
                       ariaLabel={`${_("hero.watchNow")} ${slide.title}`}
                       className="christmas-hero-play max-sm:!border-white max-sm:!bg-white max-sm:!text-black max-sm:shadow-none max-sm:!text-sm max-sm:!px-4 max-sm:!py-2 max-sm:!min-h-[44px]"
                     >

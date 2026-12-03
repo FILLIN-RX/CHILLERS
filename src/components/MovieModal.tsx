@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import type { MovieOrShow, Season, Episode } from "@/types/media";
 import { getSeasonDetails, getMediaDetails } from "@/services/media";
-import { X, Play, Star, Info, ListNumbers, CalendarBlank } from '@phosphor-icons/react';
+import { X, Snowflake, Star, Info, ListNumbers, CalendarBlank } from '@phosphor-icons/react';
 import { useLanguage } from "@/i18n/LanguageContext";
 import { acquireModalScrollLock, releaseModalScrollLock } from "@/lib/modalScrollLock";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -323,7 +323,7 @@ export default function MovieModal({
                   variant="primary"
                   size="md"
                   text={_("media.watch")}
-                  leftIcon={<Play className="h-4 w-4 fill-white" />}
+                  leftIcon={<Snowflake className="h-4 w-4 fill-white" />}
                   ariaLabel={`Regarder ${effective.title}`}
                 />
               )}
@@ -462,7 +462,7 @@ export default function MovieModal({
                         <h4 className="text-sm font-bold text-foreground truncate">{ep.title}</h4>
                         <p className="text-[11px] text-brand-text-muted">{ep.duration}</p>
                       </div>
-                      <Play className="h-4 w-4 text-brand-primary flex-none" />
+                      <Snowflake className="h-4 w-4 text-brand-primary flex-none" />
                     </div>
                   ))
                 )}

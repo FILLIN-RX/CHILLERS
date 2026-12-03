@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { Snowflake, Sparkle } from "@phosphor-icons/react";
-import MovieCard from "@/components/MovieCard";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
 import ScrollRow from "@/components/ScrollRow";
 import HilltopAd from "@/components/HilltopAd";
 import { useHomeActions } from "./HomeActionContext";
@@ -86,6 +86,26 @@ export default function HomeSecondaryClientRows({
   christmasMovies = [],
 }: HomeSecondaryClientRowsProps) {
   const { onWatchNow, onOpenDetails } = useHomeActions();
+
+  // Helper: Calculate audio badge from item
+  const getAudioBadge = useCallback((item: MovieOrShow): 'VF' | 'VOSTFR' | undefined => {
+    if (item.langueAudio && item.langueAudio !== "UNKNOWN") {
+      const isFr = item.langueAudio === "VF" || item.langueAudio === "VFF" || item.langueAudio === "VFQ";
+      return isFr ? "VF" : item.langueAudio as 'VOSTFR';
+    }
+    const title = (item.title || "").toUpperCase();
+    if (/\b(VOSTFR|VOST)\b/.test(title)) return "VOSTFR";
+    if (/\b(VF|VFF|VFQ|FRENCH|TRUEFRENCH)\b/.test(title)) return "VF";
+    return undefined;
+  }, []);
+
+  // Helper: Calculate type badge from item
+  const getTypeBadge = useCallback((item: MovieOrShow): 'FILM' | 'SÉRIE' | 'ANIME' | undefined => {
+    if (item.type === "series") return "SÉRIE";
+    if (item.type === "anime") return "ANIME";
+    if (item.type === "movie") return "FILM";
+    return undefined;
+  }, []);
 
   const secondaryRows = useMemo(() => {
     const rows: Array<{
@@ -229,18 +249,31 @@ export default function HomeSecondaryClientRows({
                   ) : undefined
                 }
               >
-                {row.items.map((item) => (
-                  <MovieCard
-                    key={item.id}
-                    item={item}
-                    variant={row.variant}
-                    appleFrame
-                    badge={isFestive ? "Noël" : undefined}
-                    className={isFestive ? "christmas-card-frost" : undefined}
-                    onPlay={onWatchNow}
-                    onOpenDetails={onOpenDetails}
-                  />
-                ))}
+                {row.items.map((item) => {
+                  const badge = isFestive ? undefined : getAudioBadge(item);
+                  const type = getTypeBadge(item);
+                  const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                  const customBadge = isFestive ? "Noël" : badge;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={item.id}
+                      movieId={item.id}
+                      title={item.title}
+                      posterUrl={item.posterUrl}
+                      backdropUrl={item.backdropUrl}
+                      rating={item.rating}
+                      year={item.year}
+                      type={type}
+                      badge={customBadge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      festive={isFestive}
+                      onPlay={(detail) => onWatchNow(item)}
+                      onDetails={(detail) => onOpenDetails(item)}
+                    />
+                  );
+                })}
               </ScrollRow>
             </LazyRow>
             {(index + 1) % 5 === 0 && index < 15 && (

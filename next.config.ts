@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   images: {
     loader: 'custom',
     loaderFile: './src/lib/image-loader.ts',
-    qualities: [75, 85],
+    qualities: [75, 85, 90],
     // Le loader custom sert des buckets TMDB prédécoupés. Les largeurs par
     // défaut de Next (640, 750, 828…) font croire au navigateur qu'une image
     // w780 mesure 640px : il télécharge alors 200 Ko pour une vignette de 165px.

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CircleNotch, Play } from "@phosphor-icons/react";
+import { CircleNotch, Snowflake } from "@phosphor-icons/react";
 import type { LiveChannel } from "@/types/live";
 
 const FALLBACK_LOGOS: Record<string, string> = {
@@ -88,7 +88,7 @@ export default function LiveChannelCard({
             <CircleNotch aria-label="Connexion en cours" className="h-4 w-4 shrink-0 animate-spin text-white" />
           ) : (
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors group-hover:bg-red-600">
-              <Play weight="fill" className="h-3 w-3" />
+              <Snowflake weight="fill" className="h-3 w-3" />
             </span>
           )}
         </span>

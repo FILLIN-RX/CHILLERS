@@ -5,7 +5,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
 import type { MovieOrShow } from "@/types/media";
-import { Play, ListNumbers } from '@phosphor-icons/react';
+import { Snowflake, ListNumbers } from '@phosphor-icons/react';
 import { useAuthStore } from "@/stores/useAuthStore";
 
 const AddToPlaylistModal = dynamic(() => import("@/components/AddToPlaylistModal"), {
@@ -163,7 +163,7 @@ function ContinueWatchingCard({
           className="absolute inset-0 flex items-center justify-center cursor-pointer pointer-events-none group-hover:pointer-events-auto"
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-2xl hover:scale-110 active:scale-95 transition-transform duration-200">
-            <Play className="h-6 w-6 translate-x-0.5" />
+            <Snowflake className="h-6 w-6 translate-x-0.5" />
           </div>
         </div>
 

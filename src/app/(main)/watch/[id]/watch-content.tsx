@@ -22,7 +22,7 @@ import NotificationModal from "@/components/NotificationModal";
 import AuthModal from "@/components/AuthModal";
 import SeriesDownloadModal from "@/features/downloads/SeriesDownloadModal";
 import DownloadModal from "@/features/downloads/DownloadModal";
-import MovieCard from "@/components/MovieCard";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
 import ScrollRow from "@/components/ScrollRow";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useSeasonAvailability } from "@/hooks/useSeasonAvailability";
@@ -33,7 +33,7 @@ import NetflixDownloadButton from "@/components/NetflixDownloadButton";
 import Button from "@/components/Button";
 import CardImage from "@/components/CardImage";
 import { useMiniPlayer } from "@/components/providers/MiniPlayerContext";
-import { ArrowLeft, Play, Star, Clock, CalendarBlank, FilmSlate, DownloadSimple, ShareNetwork, CaretDown, CaretCircleRight, CaretCircleLeft, Translate } from "@phosphor-icons/react";
+import { ArrowLeft, Snowflake, Star, Clock, CalendarBlank, FilmSlate, DownloadSimple, ShareNetwork, CaretDown, CaretCircleRight, CaretCircleLeft, Translate } from "@phosphor-icons/react";
 
 interface WatchContentProps {
   initialItem?: MovieOrShow | null;
@@ -1000,51 +1000,83 @@ function WatchContent({ initialItem, initialSeasonData, initialStreamUrl, initia
               {_("media.youMightAlsoLike")}
             </h2>
             <div className="hidden sm:grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              {similar.map((sim) => (
-                <MovieCard
-                  key={sim.id}
-                  item={sim}
-                  variant="grid-poster"
-                  onPlay={(i) =>
-                    router.push(
-                      `/watch/${i.id}?type=${
-                        i.type === "series" || i.type === "anime" ? "tv" : "movie"
-                      }`
-                    )
-                  }
-                  onOpenDetails={(i) =>
-                    router.push(
-                      i.type === "series" || i.type === "anime"
-                        ? `/tv/${i.id}`
-                        : `/media/${i.id}`
-                    )
-                  }
-                />
-              ))}
-            </div>
-            <div className="sm:hidden">
-              <ScrollRow title="" accentColor="primary" className="space-y-0">
-                {similar.map((sim) => (
-                  <MovieCard
+              {similar.map((sim) => {
+                const badge = sim.langueAudio && sim.langueAudio !== "UNKNOWN"
+                  ? (sim.isFrenchAudio ? "VF" : sim.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const type = sim.type === "series" ? "SÉRIE" : sim.type === "anime" ? "ANIME" : "FILM";
+                const detailsUrl = sim.type === "series" || sim.type === "anime" ? `/tv/${sim.id}` : `/media/${sim.id}`;
+                
+                return (
+                  <ChillersCardWrapper
                     key={sim.id}
-                    item={sim}
-                    variant="poster"
-                    onPlay={(i) =>
+                    movieId={sim.id}
+                    title={sim.title}
+                    posterUrl={sim.posterUrl}
+                    backdropUrl={sim.backdropUrl}
+                    rating={sim.rating}
+                    year={sim.year}
+                    type={type}
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) =>
                       router.push(
-                        `/watch/${i.id}?type=${
-                          i.type === "series" || i.type === "anime" ? "tv" : "movie"
+                        `/watch/${sim.id}?type=${
+                          sim.type === "series" || sim.type === "anime" ? "tv" : "movie"
                         }`
                       )
                     }
-                    onOpenDetails={(i) =>
+                    onDetails={(detail) =>
                       router.push(
-                        i.type === "series" || i.type === "anime"
-                          ? `/tv/${i.id}`
-                          : `/media/${i.id}`
+                        sim.type === "series" || sim.type === "anime"
+                          ? `/tv/${sim.id}`
+                          : `/media/${sim.id}`
                       )
                     }
                   />
-                ))}
+                );
+              })}
+            </div>
+            <div className="sm:hidden">
+              <ScrollRow title="" accentColor="primary" className="space-y-0">
+                {similar.map((sim) => {
+                  const badge = sim.langueAudio && sim.langueAudio !== "UNKNOWN"
+                    ? (sim.isFrenchAudio ? "VF" : sim.langueAudio as 'VF' | 'VOSTFR')
+                    : undefined;
+                  const type = sim.type === "series" ? "SÉRIE" : sim.type === "anime" ? "ANIME" : "FILM";
+                  const detailsUrl = sim.type === "series" || sim.type === "anime" ? `/tv/${sim.id}` : `/media/${sim.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={sim.id}
+                      movieId={sim.id}
+                      title={sim.title}
+                      posterUrl={sim.posterUrl}
+                      backdropUrl={sim.backdropUrl}
+                      rating={sim.rating}
+                      year={sim.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={(detail) =>
+                        router.push(
+                          `/watch/${sim.id}?type=${
+                            sim.type === "series" || sim.type === "anime" ? "tv" : "movie"
+                          }`
+                        )
+                      }
+                      onDetails={(detail) =>
+                        router.push(
+                          sim.type === "series" || sim.type === "anime"
+                            ? `/tv/${sim.id}`
+                            : `/media/${sim.id}`
+                        )
+                      }
+                    />
+                  );
+                })}
               </ScrollRow>
             </div>
           </section>
@@ -1128,7 +1160,7 @@ function WatchContent({ initialItem, initialSeasonData, initialStreamUrl, initia
                   />
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     <div className="w-7 h-7 rounded-full bg-brand-primary flex items-center justify-center shadow-lg">
-                      <Play className="w-3 h-3 text-white fill-white ml-0.5" />
+                      <Snowflake className="w-3 h-3 text-white fill-white ml-0.5" />
                     </div>
                   </div>
                 </div>
@@ -1238,7 +1270,7 @@ function EpisodeCard({
         {active && (
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10 pointer-events-none">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-primary flex items-center justify-center shadow-lg">
-              <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white fill-white ml-0.5" />
+              <Snowflake className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white fill-white ml-0.5" />
             </div>
           </div>
         )}

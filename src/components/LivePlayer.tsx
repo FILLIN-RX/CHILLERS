@@ -9,7 +9,7 @@ import { PopupFirewall } from "@/lib/PopupFirewall";
 import { enterFullscreen, exitFullscreen, isFullscreenActive } from "@/lib/fullscreen";
 import { resolveOhaStream } from "@/services/oha";
 import { liveChannelShareUrl } from "@/lib/live-channel-url";
-import { X, Play, Pause, SpeakerSimpleHigh, SpeakerSimpleSlash, ArrowsOutSimple, ArrowsInSimple, Television, SoccerBall, PictureInPicture, ShareNetwork, Check } from "@phosphor-icons/react";
+import { X, Snowflake, Pause, SpeakerSimpleHigh, SpeakerSimpleSlash, ArrowsOutSimple, ArrowsInSimple, Television, SoccerBall, PictureInPicture, ShareNetwork, Check } from "@phosphor-icons/react";
 
 interface LivePlayerProps {
   channel: LiveChannel;
@@ -793,7 +793,7 @@ export default function LivePlayer({
           className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/55 text-white"
         >
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 border border-white/20 backdrop-blur-md">
-            <Play className="h-7 w-7 translate-x-px" weight="fill" />
+            <Snowflake className="h-7 w-7 translate-x-px" weight="fill" />
           </span>
           <span className="text-[11px] font-bold uppercase tracking-wider text-white/75">Lecture</span>
         </button>
@@ -909,7 +909,7 @@ export default function LivePlayer({
               {isPlaying ? (
                 <Pause className="h-5 w-5 fill-white" />
               ) : (
-                <Play className="ml-0.5 h-5 w-5 fill-white" />
+                <Snowflake className="ml-0.5 h-5 w-5 fill-white" />
               )}
             </button>
 

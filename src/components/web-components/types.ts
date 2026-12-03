@@ -7,10 +7,11 @@ export interface ChillersMovieCardProps {
   year?: number | string;
   type?: 'FILM' | 'SÉRIE' | 'ANIME';
   detailsUrl?: string;
-  variant?: 'poster' | 'landscape';
-  badge?: 'VF' | 'VOSTFR' | 'VO';
+  variant?: 'poster' | 'landscape' | 'grid-poster';
+  badge?: 'VF' | 'VOSTFR' | 'VO' | 'Noël';
   isTrending?: boolean;
   sourceProvider?: string;
+  festive?: boolean;
 }
 
 export interface ChillersPlayEvent extends CustomEvent {

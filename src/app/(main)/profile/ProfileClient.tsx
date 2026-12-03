@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BookmarkSimple, ClockCounterClockwise, GearSix, User, Play, Crown, Monitor, DownloadSimple, ArrowLeft, SignOut, CaretRight, Clock, ListNumbers, Plus, Trash, Heart, X, FilmSlate, Television } from "@phosphor-icons/react";
+import { BookmarkSimple, ClockCounterClockwise, GearSix, User, Snowflake, Crown, Monitor, DownloadSimple, ArrowLeft, SignOut, CaretRight, Clock, ListNumbers, Plus, Trash, Heart, X, FilmSlate, Television } from "@phosphor-icons/react";
 import Link from "next/link";
 import { userService } from "@/services/user";
 import { authService } from "@/services/auth";
@@ -447,7 +447,7 @@ export default function ProfileClient() {
                             </div>
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                               <div className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center shadow-xl">
-                                <Play className="w-5 h-5 fill-black ml-0.5" />
+                                <Snowflake className="w-5 h-5 fill-black ml-0.5" />
                               </div>
                             </div>
                           </div>
@@ -619,7 +619,7 @@ export default function ProfileClient() {
                             </div>
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                               <div className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center shadow-xl">
-                                <Play className="w-5 h-5 fill-black ml-0.5" />
+                                <Snowflake className="w-5 h-5 fill-black ml-0.5" />
                               </div>
                             </div>
                           </div>
@@ -697,7 +697,7 @@ export default function ProfileClient() {
                             </div>
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                               <div className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center shadow-xl">
-                                <Play className="w-5 h-5 fill-black ml-0.5" />
+                                <Snowflake className="w-5 h-5 fill-black ml-0.5" />
                               </div>
                             </div>
                           </div>
@@ -900,7 +900,7 @@ export default function ProfileClient() {
                             className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40"
                           >
                             <div className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center shadow-2xl">
-                              <Play className="w-6 h-6 fill-black ml-0.5" />
+                              <Snowflake className="w-6 h-6 fill-black ml-0.5" />
                             </div>
                           </Link>
                         </div>
@@ -968,7 +968,7 @@ export default function ProfileClient() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
                         <div className="translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
                           <div className="w-10 h-10 rounded-full bg-brand-primary flex items-center justify-center mb-3 shadow-lg shadow-brand-primary/40 text-white">
-                            <Play className="w-5 h-5 ml-1" fill="currentColor" />
+                            <Snowflake className="w-5 h-5 ml-1" fill="currentColor" />
                           </div>
                           <p className="font-bold text-white text-sm line-clamp-2">{fav.title}</p>
                         </div>
@@ -1021,7 +1021,7 @@ export default function ProfileClient() {
                         href={mediaDetailsHref(h.tmdbId, h.mediaType)}
                         className="hidden sm:flex w-10 h-10 items-center justify-center rounded-full bg-white/5 hover:bg-white/20 text-white transition-colors"
                       >
-                        <Play className="w-4 h-4 ml-0.5" />
+                        <Snowflake className="w-4 h-4 ml-0.5" />
                       </Link>
                     </div>
                   ))}

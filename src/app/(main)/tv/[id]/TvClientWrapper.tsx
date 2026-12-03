@@ -12,17 +12,17 @@ import type { MovieOrShow, Episode } from "@/types/media";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { userService } from "@/services/user";
-import MovieCard from "@/components/MovieCard";
 import ScrollRow from "@/components/ScrollRow";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
 import AddToPlaylistModal from "@/components/AddToPlaylistModal";
 import SeriesDownloadModal from "@/features/downloads/SeriesDownloadModal";
 import Button from "@/components/Button";
 import CardImage from "@/components/CardImage";
 import MediaLogo from "@/components/MediaLogo";
 import TvDetailSkeleton from "@/components/TvDetailSkeleton";
-import { ChristmasGarland } from "@/components/christmas/ChristmasEffects";
 import LiquidGlassIndicator from "@/components/ui/LiquidGlassIndicator";
-import { ArrowLeft, Play, Star, CalendarBlank, FilmSlate, ShareNetwork, BookmarkSimple, X, Check, LinkSimple, ListNumbers, DownloadSimple } from "@phosphor-icons/react";
+import ChristmasGarland from "@/components/christmas/ChristmasGarland";
+import { ArrowLeft, Snowflake, Star, CalendarBlank, FilmSlate, ShareNetwork, BookmarkSimple, X, Check, LinkSimple, ListNumbers, DownloadSimple } from "@phosphor-icons/react";
 
 interface TvClientWrapperProps {
   id: string;
@@ -301,6 +301,7 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
 
   return (
     <div className="min-h-screen text-white select-none pb-20">
+      <ChristmasGarland />
       {/* Ambiance du reste de la page : backdrop flouté, assombri pour la lisibilité */}
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#1F1F1F]">
         {displayBackdrop && (
@@ -316,7 +317,6 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
         )}
       </div>
       <div className="relative flex w-full flex-col justify-end overflow-hidden sm:min-h-[75vh] lg:min-h-[82vh]">
-        <ChristmasGarland />
         <img src="/noel/tree.svg" alt="" aria-hidden="true" className="christmas-tree-hero" />
         {displayPoster || displayBackdrop ? (
           <>
@@ -502,7 +502,7 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
                     variant="primary"
                     size="md"
                     text={`Regarder`}
-                    leftIcon={<Play className="h-4 w-4 fill-current" />}
+                    leftIcon={<Snowflake className="h-4 w-4 fill-current" />}
                     ariaLabel={`Regarder la saison ${firstPlayableSeasonNumber} de ${item.title}`}
                     className="max-sm:flex-1 max-sm:!bg-white max-sm:!text-black max-sm:border-white max-sm:shadow-none sm:w-auto"
                   />
@@ -677,7 +677,7 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
                     {!seasonBlocked && (
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 z-20 pointer-events-none">
                       <div className="w-12 h-12 rounded-full bg-brand-primary flex items-center justify-center text-white shadow-xl transform scale-90 group-hover:scale-100 transition-transform">
-                        <Play className="w-5 h-5 fill-white translate-x-0.5" />
+                        <Snowflake className="w-5 h-5 fill-white translate-x-0.5" />
                       </div>
                     </div>
                     )}
@@ -743,7 +743,7 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
                       {!seasonBlocked && (
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
                         <div className="w-10 h-10 rounded-full bg-brand-primary flex items-center justify-center text-white shadow-xl">
-                          <Play className="w-4 h-4 fill-white translate-x-0.5" />
+                          <Snowflake className="w-4 h-4 fill-white translate-x-0.5" />
                         </div>
                       </div>
                       )}
@@ -805,15 +805,31 @@ export default function TvClientWrapper({ id, initialItem, initialSimilar }: TvC
               <span className="text-xs text-zinc-400 font-semibold">{similar.length} titres</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
-              {similar.slice(0, 18).map((show) => (
-                <MovieCard
-                  key={show.id}
-                  item={show}
-                  variant="grid-poster"
-                  onOpenDetails={(m) => router.push(`/tv/${m.id}`)}
-                  onPlay={(m) => router.push(`/tv/${m.id}`)}
-                />
-              ))}
+              {similar.slice(0, 18).map((show) => {
+                const badge = show.langueAudio && show.langueAudio !== "UNKNOWN"
+                  ? (show.isFrenchAudio ? "VF" : show.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const type = show.type === "anime" ? "ANIME" : "SÉRIE";
+                const detailsUrl = `/tv/${show.id}`;
+                
+                return (
+                  <ChillersCardWrapper
+                    key={show.id}
+                    movieId={show.id}
+                    title={show.title}
+                    posterUrl={show.posterUrl}
+                    backdropUrl={show.backdropUrl}
+                    rating={show.rating}
+                    year={show.year}
+                    type={type}
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) => router.push(`/tv/${show.id}`)}
+                    onDetails={(detail) => router.push(`/tv/${show.id}`)}
+                  />
+                );
+              })}
             </div>
           </section>
         )}

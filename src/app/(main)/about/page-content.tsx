@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, Play, MagnifyingGlass, Heart, ShieldCheckered } from '@phosphor-icons/react';
+import { ArrowLeft, Snowflake, MagnifyingGlass, Heart, ShieldCheckered } from '@phosphor-icons/react';
 
 export default function AboutPage() {
   return (
@@ -22,7 +22,7 @@ export default function AboutPage() {
         {/* Hero */}
         <section className="text-center space-y-6">
           <div className="w-20 h-20 mx-auto rounded-full bg-brand-primary/20 flex items-center justify-center">
-            <Play className="h-10 w-10 text-brand-primary" />
+            <Snowflake className="h-10 w-10 text-brand-primary" />
           </div>
           <h1 className="text-3xl sm:text-5xl font-black leading-tight">
             Bienvenue sur <span className="text-brand-primary">Chillers</span>
@@ -88,7 +88,7 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-3">
-              <Play className="h-8 w-8 text-[#7C3AED]" />
+              <Snowflake className="h-8 w-8 text-[#7C3AED]" />
               <h3 className="font-bold text-sm">Regardez</h3>
               <p className="text-zinc-500 text-xs leading-relaxed">
                 Cliquez sur un titre et lancez la lecture. Notre player intégré vous offre une expérience de visionnage fluide sur tous vos appareils.

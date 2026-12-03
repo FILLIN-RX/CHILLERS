@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { X, Check, Warning, DotsSixVertical, DownloadSimple, Play } from "@phosphor-icons/react";
+import { X, Check, Warning, DotsSixVertical, DownloadSimple, Snowflake } from "@phosphor-icons/react";
 import { useDownloadsStore } from "@/store/downloads";
 import { streamDownloadToDisk } from "@/services/streamSaver";
 import { formatBytes } from "@/lib/format";
@@ -334,7 +334,7 @@ export default function DownloadFloatingBar() {
                         onPointerDown={(e) => e.stopPropagation()}
                         className="flex items-center gap-1 text-[10px] font-bold text-brand-primary hover:text-white transition-colors"
                       >
-                        <Play className="h-3 w-3" /> Reprendre
+                        <Snowflake className="h-3 w-3" /> Reprendre
                       </button>
                     )}
                     {(t.status === "downloading" || t.status === "resolving") && (

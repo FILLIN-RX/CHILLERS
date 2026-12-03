@@ -13,7 +13,7 @@ import { X, MagnifyingGlass, ArrowLeft, FilmSlate, Flame, SquaresFour } from "@p
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { acquireModalScrollLock, releaseModalScrollLock } from "@/lib/modalScrollLock";
-import MovieCard from "./MovieCard";
+import ChillersCardWrapper from "./web-components/chillers-card-wrapper";
 import UserAvatar from "./UserAvatar";
 import { searchTMDBForRequest } from "@/services/media";
 
@@ -244,20 +244,34 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                   <span>Suggestions</span>
                 </h3>
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 gap-4 sm:gap-5 lg:gap-6">
-                  {trendingMovies.slice(0, 12).map((m) => (
-                    <MovieCard
-                      key={m.id}
-                      item={m}
-                      variant="grid-poster"
-                      appleFrame
-                      showTitle
-                      onPlay={(i) => {
-                        const typeParam = i.type === "series" || i.type === "anime" ? "tv" : "movie";
-                        router.push(`/watch/${i.id}?type=${typeParam}`);
-                      }}
-                      onOpenDetails={(i) => goToDetail(i)}
-                    />
-                  ))}
+                  {trendingMovies.slice(0, 12).map((m) => {
+                    const badge = m.langueAudio && m.langueAudio !== "UNKNOWN"
+                      ? (m.isFrenchAudio ? "VF" : m.langueAudio as 'VF' | 'VOSTFR')
+                      : undefined;
+                    const type = m.type === "series" ? "SÉRIE" : m.type === "anime" ? "ANIME" : "FILM";
+                    const detailsUrl = m.type === "series" || m.type === "anime" ? `/tv/${m.id}` : `/media/${m.id}`;
+                    
+                    return (
+                      <ChillersCardWrapper
+                        key={m.id}
+                        movieId={m.id}
+                        title={m.title}
+                        posterUrl={m.posterUrl}
+                        backdropUrl={m.backdropUrl}
+                        rating={m.rating}
+                        year={m.year}
+                        type={type}
+                        badge={badge}
+                        variant="grid-poster"
+                        detailsUrl={detailsUrl}
+                        onPlay={(detail) => {
+                          const typeParam = m.type === "series" || m.type === "anime" ? "tv" : "movie";
+                          router.push(`/watch/${m.id}?type=${typeParam}`);
+                        }}
+                        onDetails={(detail) => goToDetail(m)}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -296,20 +310,34 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
             </p>
             {/* Grille de cartes Apple (même habillage que l'accueil) */}
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 gap-4 sm:gap-5 lg:gap-6">
-              {results.map((item) => (
-                <MovieCard
-                  key={item.id}
-                  item={item}
-                  variant="grid-poster"
-                  appleFrame
-                  titleBelow
-                  onPlay={(i) => {
-                    const typeParam = i.type === "series" || i.type === "anime" ? "tv" : "movie";
-                    router.push(`/watch/${i.id}?type=${typeParam}`);
-                  }}
-                  onOpenDetails={(i) => goToDetail(i)}
-                />
-              ))}
+              {results.map((item) => {
+                const badge = item.langueAudio && item.langueAudio !== "UNKNOWN"
+                  ? (item.isFrenchAudio ? "VF" : item.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const type = item.type === "series" ? "SÉRIE" : item.type === "anime" ? "ANIME" : "FILM";
+                const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                
+                return (
+                  <ChillersCardWrapper
+                    key={item.id}
+                    movieId={item.id}
+                    title={item.title}
+                    posterUrl={item.posterUrl}
+                    backdropUrl={item.backdropUrl}
+                    rating={item.rating}
+                    year={item.year}
+                    type={type}
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) => {
+                      const typeParam = item.type === "series" || item.type === "anime" ? "tv" : "movie";
+                      router.push(`/watch/${item.id}?type=${typeParam}`);
+                    }}
+                    onDetails={(detail) => goToDetail(item)}
+                  />
+                );
+              })}
             </div>
           </div>
         ) : (

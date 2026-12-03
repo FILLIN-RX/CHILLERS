@@ -90,7 +90,7 @@ export default function ScrollRow({
                 href={seeAllHref}
                 className={`text-xs sm:text-sm font-bold flex items-center gap-1 py-1.5 px-3 rounded-full group transition-all focus:outline-none ${
                   christmasTheme
-                    ? "bg-gradient-to-r from-red-600 via-red-500 to-green-600 text-white shadow-lg shadow-red-500/30 hover:shadow-red-500/50 hover:scale-105 animate-pulse"
+                    ? "christmas-button-bg text-white shadow-lg shadow-red-500/30 hover:shadow-red-500/50 hover:scale-105"
                     : "text-zinc-300 hover:text-white"
                 }`}
               >
@@ -102,7 +102,7 @@ export default function ScrollRow({
                 onClick={onSeeAll}
                 className={`text-xs sm:text-sm font-bold flex items-center gap-1 py-1.5 px-3 rounded-full group transition-all focus:outline-none cursor-pointer ${
                   christmasTheme
-                    ? "bg-gradient-to-r from-red-600 via-red-500 to-green-600 text-white shadow-lg shadow-red-500/30 hover:shadow-red-500/50 hover:scale-105 animate-pulse"
+                    ? "christmas-button-bg text-white shadow-lg shadow-red-500/30 hover:shadow-red-500/50 hover:scale-105"
                     : "text-zinc-300 hover:text-white"
                 }`}
               >

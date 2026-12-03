@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import { Play, Spinner, SkipForward, ArrowsClockwise } from '@phosphor-icons/react';
+import { Snowflake, Spinner, SkipForward, ArrowsClockwise } from '@phosphor-icons/react';
 import HilltopAd, { HILLTOP_ZONE_ORDER, getHilltopZoneForSlot } from '@/components/HilltopAd';
 import { AD_INTERVAL_SECONDS, useMidrollVastAd } from '@/hooks/useMidrollVastAd';
 
@@ -253,7 +253,7 @@ export default function TestPlayerPage() {
               className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/50 transition-colors hover:bg-black/40"
             >
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-primary shadow-[0_0_30px_rgba(215,4,102,0.5)]">
-                <Play size={34} weight="fill" className="ml-1 text-white" />
+                <Snowflake size={34} weight="fill" className="ml-1 text-white" />
               </span>
               <span className="text-sm font-semibold text-white">Lancer la lecture</span>
             </button>

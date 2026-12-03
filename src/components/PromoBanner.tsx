@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { Play, Info, Flame } from "@phosphor-icons/react";
+import { Snowflake, Info, Flame } from "@phosphor-icons/react";
 import type { MovieOrShow } from "@/types/media";
 import Button from "@/components/Button";
 
@@ -63,7 +63,7 @@ export default function PromoBanner({ item, onWatchNow, onOpenDetails }: PromoBa
                 onClick={() => onWatchNow(item)}
                 variant="primary"
                 size="md"
-                leftIcon={<Play className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />}
+                leftIcon={<Snowflake className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />}
                 ariaLabel={`Regarder ${item.title}`}
               >
                 Regarder

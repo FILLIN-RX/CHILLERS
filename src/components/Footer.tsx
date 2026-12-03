@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Heart, Camera, Info, Envelope, ShieldCheckered, Play, Bell, Snowflake } from '@phosphor-icons/react';
+import { Heart, Camera, Info, Envelope, ShieldCheckered, Snowflake, Bell } from '@phosphor-icons/react';
 import DownloadApkButton from "./DownloadApkButton";
 
 export default function Footer() {
@@ -19,7 +19,7 @@ export default function Footer() {
   // Server always renders the footer; client hides it via style when standalone.
   return (
     <footer
-      className="relative w-full bg-brand-dark border-t border-brand-border mt-auto transition-colors duration-300 christmas-footer-garland"
+      className="relative w-full bg-brand-dark border-t border-brand-border mt-auto transition-colors duration-300"
       style={isStandalone ? { display: "none" } : undefined}
     >
       <div className="mx-auto px-4 sm:px-8 md:px-12 lg:px-[4%] py-12 space-y-12">
@@ -91,7 +91,7 @@ export default function Footer() {
                   href={{ pathname: "/categories", query: { genre: "Action & Adventure" } }}
                   className="flex min-h-6 items-center gap-2 hover:text-brand-primary transition-colors"
                 >
-                  <Play className="h-3.5 w-3.5" />
+                  <Snowflake className="h-3.5 w-3.5" />
                   Action &amp; Adventure
                 </Link>
               </li>
@@ -100,7 +100,7 @@ export default function Footer() {
                   href={{ pathname: "/categories", query: { genre: "Sci-Fi & Cyberpunk" } }}
                   className="flex min-h-6 items-center gap-2 hover:text-brand-primary transition-colors"
                 >
-                  <Play className="h-3.5 w-3.5" />
+                  <Snowflake className="h-3.5 w-3.5" />
                   Sci-Fi &amp; Cyberpunk
                 </Link>
               </li>
@@ -109,7 +109,7 @@ export default function Footer() {
                   href={{ pathname: "/categories", query: { genre: "Anime" } }}
                   className="flex min-h-6 items-center gap-2 hover:text-brand-primary transition-colors"
                 >
-                  <Play className="h-3.5 w-3.5" />
+                  <Snowflake className="h-3.5 w-3.5" />
                   Anime Blockbusters
                 </Link>
               </li>
@@ -118,7 +118,7 @@ export default function Footer() {
                   href={{ pathname: "/categories", query: { genre: "Documentary" } }}
                   className="flex min-h-6 items-center gap-2 hover:text-brand-primary transition-colors"
                 >
-                  <Play className="h-3.5 w-3.5" />
+                  <Snowflake className="h-3.5 w-3.5" />
                   Documentaires
                 </Link>
               </li>

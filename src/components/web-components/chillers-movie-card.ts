@@ -10,8 +10,8 @@ export class ChillersMovieCard extends LitElement {
   @property({ attribute: 'year' }) declare year?: number | string;
   @property() declare type?: 'FILM' | 'SÉRIE' | 'ANIME';
   @property({ attribute: 'details-url' }) declare detailsUrl?: string;
-  @property() declare variant: 'poster' | 'landscape';
-  @property() declare badge?: 'VF' | 'VOSTFR' | 'VO';
+  @property() declare variant: 'poster' | 'landscape' | 'grid-poster';
+  @property() declare badge?: 'VF' | 'VOSTFR' | 'VO' | 'Noël';
   @property({ attribute: 'is-trending', type: Boolean }) declare isTrending?: boolean;
   @property({ attribute: 'source-provider' }) declare sourceProvider?: string;
 
@@ -92,6 +92,30 @@ export class ChillersMovieCard extends LitElement {
     }
 
     .card-container.landscape:active {
+      transform: scale(0.98);
+    }
+
+    /* ═══ Grid-Poster Variant (pour les grilles de listing) ═══ */
+    .card-container.grid-poster {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2/3;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      background: #09090b;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .card-container.grid-poster:hover {
+        transform: translateY(-0.25rem) scale(1.025);
+      }
+    }
+
+    .card-container.grid-poster:active {
       transform: scale(0.98);
     }
 

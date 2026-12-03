@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { CaretLeft, LinkSimple, Play, Television } from "@phosphor-icons/react";
+import { CaretLeft, LinkSimple, Snowflake, Television } from "@phosphor-icons/react";
 import LivePlayer, { type LivePlayerNavigationItem } from "@/components/LivePlayer";
 import HalftimeAdPod from "@/components/matches/HalftimeAdPod";
 import MatchChannelsRow from "@/components/live/MatchChannelsRow";
@@ -319,7 +319,7 @@ export default function ChannelsPageContent() {
                       <p className="text-[11px] text-zinc-500">{(s.provider || "source").toUpperCase()} · {(s.type || "iframe").toUpperCase()}</p>
                     </div>
                     <span className={`flex h-8 w-8 items-center justify-center rounded-full ${active ? "bg-[#FF6A00] text-white" : "bg-white/10 text-zinc-300"}`}>
-                      <Play className="h-4 w-4" weight="fill" />
+                      <Snowflake className="h-4 w-4" weight="fill" />
                     </span>
                   </button>
                 );

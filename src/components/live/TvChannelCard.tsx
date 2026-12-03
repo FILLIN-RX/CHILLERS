@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Play, CircleNotch } from "@phosphor-icons/react";
+import { Snowflake, CircleNotch } from "@phosphor-icons/react";
 import type { OhaChannel } from "@/types/oha";
 
 const HOUR_FMT = new Intl.DateTimeFormat("fr-FR", {
@@ -105,7 +105,7 @@ export default function TvChannelCard({
           <CircleNotch className="w-8 h-8 text-white animate-spin" />
         ) : (
           <span className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xl shadow-red-600/50">
-            <Play weight="fill" className="w-4 h-4 ml-0.5" />
+            <Snowflake weight="fill" className="w-4 h-4 ml-0.5" />
           </span>
         )}
       </div>

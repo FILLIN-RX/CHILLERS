@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import HeroCarousel from "@/components/HeroCarousel";
-import MovieCard from "@/components/MovieCard";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
 import ContinueWatchingCard from "@/components/ContinueWatchingCard";
 import ScrollRow from "@/components/ScrollRow";
@@ -504,16 +503,29 @@ export default function HomeClientWrapper({
                   seeAllText="Idées ce soir 🎁"
                   christmasTheme={true}
                 >
-                  {christmasMovies.slice(0, 10).map((item) => (
-                    <MovieCard
-                      key={item.id}
-                      item={item}
-                      variant="poster"
-                      appleFrame
-                      onPlay={handleWatchNow}
-                      onOpenDetails={handleOpenDetails}
-                    />
-                  ))}
+                  {christmasMovies.slice(0, 10).map((item) => {
+                    const badge = getAudioBadge(item);
+                    const type = getTypeBadge(item);
+                    const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                    
+                    return (
+                      <ChillersCardWrapper
+                        key={item.id}
+                        movieId={item.id}
+                        title={item.title}
+                        posterUrl={item.posterUrl}
+                        backdropUrl={item.backdropUrl}
+                        rating={item.rating}
+                        year={item.year}
+                        type={type}
+                        badge={badge}
+                        variant="poster"
+                        detailsUrl={detailsUrl}
+                        onPlay={(detail) => handleWatchNow(item)}
+                        onDetails={(detail) => handleOpenDetails(item)}
+                      />
+                    );
+                  })}
                 </ScrollRow>
               </div>
             ) : null}
@@ -557,39 +569,26 @@ export default function HomeClientWrapper({
                     accentColor={row.accent}
                   >
                     {row.items.map((item) => {
-                      // First row (Trending) uses Web Components, others use React MovieCard
-                      if (rowIndex === 0) {
-                        const badge = getAudioBadge(item);
-                        const type = getTypeBadge(item);
-                        const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
-                        
-                        return (
-                          <ChillersCardWrapper
-                            key={item.id}
-                            movieId={item.id}
-                            title={item.title}
-                            posterUrl={item.posterUrl}
-                            backdropUrl={item.backdropUrl}
-                            rating={item.rating}
-                            year={item.year}
-                            type={type}
-                            badge={badge}
-                            variant="poster"
-                            detailsUrl={detailsUrl}
-                            onPlay={(detail) => handleWatchNow(item)}
-                            onDetails={(detail) => handleOpenDetails(item)}
-                          />
-                        );
-                      }
+                      // All rows now use Web Components
+                      const badge = getAudioBadge(item);
+                      const type = getTypeBadge(item);
+                      const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
                       
                       return (
-                        <MovieCard
+                        <ChillersCardWrapper
                           key={item.id}
-                          item={item}
-                          variant={row.variant}
-                          appleFrame
-                          onPlay={handleWatchNow}
-                          onOpenDetails={handleOpenDetails}
+                          movieId={item.id}
+                          title={item.title}
+                          posterUrl={item.posterUrl}
+                          backdropUrl={item.backdropUrl}
+                          rating={item.rating}
+                          year={item.year}
+                          type={type}
+                          badge={badge}
+                          variant="poster"
+                          detailsUrl={detailsUrl}
+                          onPlay={(detail) => handleWatchNow(item)}
+                          onDetails={(detail) => handleOpenDetails(item)}
                         />
                       );
                     })}
@@ -643,16 +642,29 @@ export default function HomeClientWrapper({
                     title={row.title}
                     accentColor={row.accent}
                   >
-                    {row.items.map((item) => (
-                      <MovieCard
-                        key={item.id}
-                        item={item}
-                        variant={row.variant}
-                        appleFrame
-                        onPlay={handleWatchNow}
-                        onOpenDetails={handleOpenDetails}
-                      />
-                    ))}
+                    {row.items.map((item) => {
+                      const badge = getAudioBadge(item);
+                      const type = getTypeBadge(item);
+                      const detailsUrl = item.type === "series" || item.type === "anime" ? `/tv/${item.id}` : `/media/${item.id}`;
+                      
+                      return (
+                        <ChillersCardWrapper
+                          key={item.id}
+                          movieId={item.id}
+                          title={item.title}
+                          posterUrl={item.posterUrl}
+                          backdropUrl={item.backdropUrl}
+                          rating={item.rating}
+                          year={item.year}
+                          type={type}
+                          badge={badge}
+                          variant="poster"
+                          detailsUrl={detailsUrl}
+                          onPlay={(detail) => handleWatchNow(item)}
+                          onDetails={(detail) => handleOpenDetails(item)}
+                        />
+                      );
+                    })}
                   </ScrollRow>
                 </LazyMount>
               ))}

@@ -8,7 +8,7 @@ import { getSeasonDetails, getMediaDetails, getStreamUrl, getSimilarTitles, getD
 import type { Episode, MovieOrShow } from "@/types/media";
 
 const VideoPlayer = dynamic(() => import("@/components/VideoPlayer"), { ssr: false });
-import MovieCard from "@/components/MovieCard";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
 import ScrollRow from "@/components/ScrollRow";
 import SeriesDownloadModal from "@/features/downloads/SeriesDownloadModal";
 import DownloadModal from "@/features/downloads/DownloadModal";
@@ -699,27 +699,59 @@ export default function SeasonContent() {
               {_("media.youMightAlsoLike") || "Vous aimerez aussi"}
             </h2>
             <div className="hidden sm:grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              {similar.map((sim) => (
-                <MovieCard
-                  key={sim.id}
-                  item={sim}
-                  variant="grid-poster"
-                  onPlay={(i) => router.push(`/tv/${i.id}/season/1?ep=1`)}
-                  onOpenDetails={(i) => router.push(`/tv/${i.id}`)}
-                />
-              ))}
+              {similar.map((sim) => {
+                const badge = sim.langueAudio && sim.langueAudio !== "UNKNOWN"
+                  ? (sim.isFrenchAudio ? "VF" : sim.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const type = sim.type === "anime" ? "ANIME" : "SÉRIE";
+                const detailsUrl = `/tv/${sim.id}`;
+                
+                return (
+                  <ChillersCardWrapper
+                    key={sim.id}
+                    movieId={sim.id}
+                    title={sim.title}
+                    posterUrl={sim.posterUrl}
+                    backdropUrl={sim.backdropUrl}
+                    rating={sim.rating}
+                    year={sim.year}
+                    type={type}
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) => router.push(`/tv/${sim.id}/season/1?ep=1`)}
+                    onDetails={(detail) => router.push(`/tv/${sim.id}`)}
+                  />
+                );
+              })}
             </div>
             <div className="sm:hidden">
               <ScrollRow title="" accentColor="primary" className="space-y-0">
-                {similar.map((sim) => (
-                  <MovieCard
-                    key={sim.id}
-                    item={sim}
-                    variant="poster"
-                    onPlay={(i) => router.push(`/tv/${i.id}/season/1?ep=1`)}
-                    onOpenDetails={(i) => router.push(`/tv/${i.id}`)}
-                  />
-                ))}
+                {similar.map((sim) => {
+                  const badge = sim.langueAudio && sim.langueAudio !== "UNKNOWN"
+                    ? (sim.isFrenchAudio ? "VF" : sim.langueAudio as 'VF' | 'VOSTFR')
+                    : undefined;
+                  const type = sim.type === "anime" ? "ANIME" : "SÉRIE";
+                  const detailsUrl = `/tv/${sim.id}`;
+                  
+                  return (
+                    <ChillersCardWrapper
+                      key={sim.id}
+                      movieId={sim.id}
+                      title={sim.title}
+                      posterUrl={sim.posterUrl}
+                      backdropUrl={sim.backdropUrl}
+                      rating={sim.rating}
+                      year={sim.year}
+                      type={type}
+                      badge={badge}
+                      variant="poster"
+                      detailsUrl={detailsUrl}
+                      onPlay={(detail) => router.push(`/tv/${sim.id}/season/1?ep=1`)}
+                      onDetails={(detail) => router.push(`/tv/${sim.id}`)}
+                    />
+                  );
+                })}
               </ScrollRow>
             </div>
           </section>

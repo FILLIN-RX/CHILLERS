@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { PersonDetails, MovieOrShow } from "@/types/media";
 import { usePersonDetails } from "@/hooks/usePersonDetails";
 import { useLanguage } from "@/i18n/LanguageContext";
-import MovieCard from "@/components/MovieCard";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
 import CardImage from "@/components/CardImage";
 import PersonDetailSkeleton from "@/components/PersonDetailSkeleton";
 import {
@@ -288,15 +288,30 @@ export default function PersonClient({ id, initialPerson }: PersonClientProps) {
               <span className="text-xs text-zinc-500 font-semibold">{person.movies.length} titres</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 w-full">
-              {movies.map((m) => (
-                <MovieCard
-                  key={`movie-${m.id}`}
-                  item={m}
-                  variant="grid-poster"
-                  onOpenDetails={openMedia}
-                  onPlay={playMedia}
-                />
-              ))}
+              {movies.map((m) => {
+                const badge = m.langueAudio && m.langueAudio !== "UNKNOWN"
+                  ? (m.isFrenchAudio ? "VF" : m.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const detailsUrl = `/media/${m.id}`;
+                
+                return (
+                  <ChillersCardWrapper
+                    key={`movie-${m.id}`}
+                    movieId={m.id}
+                    title={m.title}
+                    posterUrl={m.posterUrl}
+                    backdropUrl={m.backdropUrl}
+                    rating={m.rating}
+                    year={m.year}
+                    type="FILM"
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) => playMedia(m)}
+                    onDetails={(detail) => openMedia(m)}
+                  />
+                );
+              })}
             </div>
           </section>
         )}
@@ -312,15 +327,31 @@ export default function PersonClient({ id, initialPerson }: PersonClientProps) {
               <span className="text-xs text-zinc-500 font-semibold">{person.tvShows.length} titres</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 w-full">
-              {tvShows.map((s) => (
-                <MovieCard
-                  key={`tv-${s.id}`}
-                  item={s}
-                  variant="grid-poster"
-                  onOpenDetails={openMedia}
-                  onPlay={playMedia}
-                />
-              ))}
+              {tvShows.map((s) => {
+                const badge = s.langueAudio && s.langueAudio !== "UNKNOWN"
+                  ? (s.isFrenchAudio ? "VF" : s.langueAudio as 'VF' | 'VOSTFR')
+                  : undefined;
+                const type = s.type === "anime" ? "ANIME" : "SÉRIE";
+                const detailsUrl = `/tv/${s.id}`;
+                
+                return (
+                  <ChillersCardWrapper
+                    key={`tv-${s.id}`}
+                    movieId={s.id}
+                    title={s.title}
+                    posterUrl={s.posterUrl}
+                    backdropUrl={s.backdropUrl}
+                    rating={s.rating}
+                    year={s.year}
+                    type={type}
+                    badge={badge}
+                    variant="grid-poster"
+                    detailsUrl={detailsUrl}
+                    onPlay={(detail) => playMedia(s)}
+                    onDetails={(detail) => openMedia(s)}
+                  />
+                );
+              })}
             </div>
           </section>
         )}

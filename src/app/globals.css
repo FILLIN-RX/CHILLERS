@@ -253,6 +253,28 @@ body {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 22%), 0 0 28px rgb(215 4 102 / 42%), 0 0 44px rgb(234 179 8 / 18%);
 }
 
+.christmas-button-bg {
+  position: relative;
+  background-image: url('/noel/vecteezy_christmas-greeting-card-with-fir-garland-and-ornaments-on_51890531.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+
+.christmas-button-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 0;
+}
+
+.christmas-button-bg > * {
+  position: relative;
+  z-index: 1;
+}
+
 .christmas-footer-garland::before {
   content: "";
   position: absolute;

@@ -3,7 +3,7 @@
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import Image from "next/image";
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from "motion/react";
-import { Play, Star, Info, FilmSlate, ListNumbers, HourglassSimple } from "@phosphor-icons/react";
+import { Snowflake, Star, Info, FilmSlate, ListNumbers, HourglassSimple } from "@phosphor-icons/react";
 import type { MovieOrShow } from "@/types/media";
 import { useImageTimeout } from "@/hooks/useImageTimeout";
 
@@ -249,7 +249,7 @@ export default function AppleMovieCard({
           transition={HOVER_SPRING}
           className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-white/90 hover:bg-white text-black flex items-center justify-center shadow-[0_8px_25px_rgba(0,0,0,0.5)] z-20 backdrop-blur-md pointer-events-none"
         >
-          <Play className="w-5 h-5 fill-black translate-x-0.5" />
+          <Snowflake className="w-5 h-5 fill-black translate-x-0.5" />
         </motion.div>
       </div>
     </motion.div>

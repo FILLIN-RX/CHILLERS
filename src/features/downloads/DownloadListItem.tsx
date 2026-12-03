@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadSimple, Play, ArrowsClockwise, X } from "@phosphor-icons/react";
+import { DownloadSimple, Snowflake, ArrowsClockwise, X } from "@phosphor-icons/react";
 import type { DownloadTask } from "@/types/download";
 import DownloadProgressBar from "./DownloadProgressBar";
 
@@ -77,7 +77,7 @@ export default function DownloadListItem({
                 title="Démarrer"
                 aria-label="Démarrer"
               >
-                <Play className="h-4 w-4" />
+                <Snowflake className="h-4 w-4" />
               </button>
             )}
             {task.status === "done" && (

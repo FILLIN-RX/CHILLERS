@@ -77,6 +77,15 @@ declare module 'react' {
         'details-url'?: string;
         class?: string;
       };
+      'chillers-christmas-modal': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        open?: boolean;
+        'greeting-text'?: string;
+        'santa-svg-url'?: string;
+        class?: string;
+      };
     }
   }
 }

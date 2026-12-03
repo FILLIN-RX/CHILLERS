@@ -3,7 +3,7 @@
 import React, { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import MovieCard from "@/components/MovieCard";
+import ChillersCardWrapper from "@/components/web-components/chillers-card-wrapper";
 import MovieCardSkeleton from "@/components/MovieCardSkeleton";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { httpJson } from "@/services/http";
@@ -135,15 +135,30 @@ export default function CategoriesPage() {
 
       <div className="px-2 pt-2 sm:px-6 md:px-12 lg:px-[3%]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-8">
-          {visibleItems.map((item) => (
-            <MovieCard
-              key={item.id}
-              item={item}
-              variant="grid-poster"
-              onPlay={play}
-              onOpenDetails={openDetails}
-            />
-          ))}
+          {visibleItems.map((item) => {
+            const badge = item.langueAudio && item.langueAudio !== "UNKNOWN" 
+              ? (item.isFrenchAudio ? "VF" : item.langueAudio as 'VF' | 'VOSTFR')
+              : undefined;
+            const detailsUrl = `/media/${item.id}`;
+            
+            return (
+              <ChillersCardWrapper
+                key={item.id}
+                movieId={item.id}
+                title={item.title}
+                posterUrl={item.posterUrl}
+                backdropUrl={item.backdropUrl}
+                rating={item.rating}
+                year={item.year}
+                type="FILM"
+                badge={badge}
+                variant="grid-poster"
+                detailsUrl={detailsUrl}
+                onPlay={(detail) => play(item)}
+                onDetails={(detail) => openDetails(item)}
+              />
+            );
+          })}
           {(isLoading || isLoadingMore) &&
             Array.from({ length: isLoading ? 15 : 10 }).map((_, index) => (
               <MovieCardSkeleton key={`skeleton-${index}`} variant="grid-poster" />

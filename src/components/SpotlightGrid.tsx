@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import Image from "next/image";
-import { Play, Info, Star } from "@phosphor-icons/react";
+import { Snowflake, Info, Star } from "@phosphor-icons/react";
 import type { MovieOrShow } from "@/types/media";
 import Button from "@/components/Button";
 
@@ -52,7 +52,7 @@ function SpotlightCard({
         {/* Play overlay on hover */}
         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-brand-primary/90 text-white flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300">
-            <Play weight="fill" className="w-4 h-4 ml-0.5" />
+            <Snowflake weight="fill" className="w-4 h-4 ml-0.5" />
           </div>
         </div>
       </div>
@@ -100,7 +100,7 @@ function SpotlightCard({
             onClick={() => onWatchNow(item)}
             variant="primary"
             size="xs"
-            leftIcon={<Play className="h-3 w-3 fill-current" />}
+            leftIcon={<Snowflake className="h-3 w-3 fill-current" />}
             ariaLabel={`Regarder ${item.title}`}
             className="text-[11px] sm:text-xs font-bold"
           >
