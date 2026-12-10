@@ -21,6 +21,35 @@ import {
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
+/**
+ * Hôtes ESPN. `site.api.espn.com` renvoie parfois 403 (blocage Akamai sur les
+ * IP de datacenter) là où le miroir `site.web.api.espn.com` répond 200 : on
+ * bascule sur l'hôte suivant avant d'abandonner.
+ */
+const ESPN_HOSTS = ['https://site.api.espn.com', 'https://site.web.api.espn.com'];
+
+/**
+ * GET JSON sur ESPN avec bascule d'hôte. Retourne `null` quand tous les hôtes
+ * échouent (403, 429, timeout, réseau) — un 404 est définitif et stoppe la
+ * cascade. Les appelants traitent déjà `null` comme « aucune donnée ».
+ */
+async function espnGet<T = any>(path: string, timeout = 8000): Promise<T | null> {
+  for (const host of ESPN_HOSTS) {
+    try {
+      const { data } = await axios.get<T>(`${host}${path}`, {
+        headers: { 'User-Agent': USER_AGENT },
+        timeout,
+        responseType: 'json',
+      });
+      return data;
+    } catch (err: any) {
+      if (err?.response?.status === 404) return null;
+      // Sinon (403/429/timeout/réseau) : on tente l'hôte suivant.
+    }
+  }
+  return null;
+}
+
 const MATCHES_CACHE = new LRUCache<string, SportMatch[]>({
   max: 100,
   ttl: 30_000, // 30s cache for fast real-time scoreboard updates
@@ -94,9 +123,9 @@ async function resolveLeaguesForEvents(events: any[]): Promise<void> {
       if (!pending) {
         pending = (async (): Promise<ResolvedLeague | null> => {
           try {
-            const { data } = await axios.get(
-              `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${ev.id}`,
-              { headers: { 'User-Agent': USER_AGENT }, timeout: 8000, responseType: 'json' }
+            const data = await espnGet(
+              `/apis/site/v2/sports/soccer/all/summary?event=${ev.id}`,
+              8000
             );
             const lg = data?.header?.league;
             if (!lg?.slug) throw new Error('header.league absent');
@@ -647,31 +676,26 @@ export class MatchesService {
   async fetchLeagueMatches(leagueConfig: typeof LEAGUES_CONFIG[0], yyyymmdd: string): Promise<SportMatch[]> {
     try {
       const isBasketball = leagueConfig.sport === 'basketball';
-      const endpoint = isBasketball
-        ? `https://site.api.espn.com/apis/site/v2/sports/basketball/${leagueConfig.espnLeague}/scoreboard?dates=${yyyymmdd}`
-        : `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueConfig.espnLeague}/scoreboard?dates=${yyyymmdd}`;
+      const sport = isBasketball ? 'basketball' : 'soccer';
+      const endpoint = `/apis/site/v2/sports/${sport}/${leagueConfig.espnLeague}/scoreboard?dates=${yyyymmdd}`;
 
-      const { data } = await axios.get(endpoint, {
-        headers: { 'User-Agent': USER_AGENT },
-        timeout: 7000,
-      });
+      const data = await espnGet(endpoint, 7000);
+      if (!data) {
+        console.warn(`[MatchesService] Erreur fetch ESPN ligue ${leagueConfig.id}: tous les hôtes ESPN en échec`);
+        return [];
+      }
 
       let events = data?.events && Array.isArray(data.events) ? data.events : [];
 
       // Si aucun match n'est programmé ce jour précis pour cette ligue, récupérer la journée en cours / prochaine journée
       if (events.length === 0) {
-        try {
-          const fallbackEndpoint = isBasketball
-            ? `https://site.api.espn.com/apis/site/v2/sports/basketball/${leagueConfig.espnLeague}/scoreboard`
-            : `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueConfig.espnLeague}/scoreboard`;
-          const fbRes = await axios.get(fallbackEndpoint, {
-            headers: { 'User-Agent': USER_AGENT },
-            timeout: 7000,
-          });
-          if (fbRes.data?.events && Array.isArray(fbRes.data.events) && fbRes.data.events.length > 0) {
-            events = fbRes.data.events;
-          }
-        } catch (_) {}
+        const fbData = await espnGet(
+          `/apis/site/v2/sports/${sport}/${leagueConfig.espnLeague}/scoreboard`,
+          7000
+        );
+        if (fbData?.events && Array.isArray(fbData.events) && fbData.events.length > 0) {
+          events = fbData.events;
+        }
       }
 
       const matches: SportMatch[] = [];
@@ -737,13 +761,16 @@ export class MatchesService {
    */
   async fetchGlobalSoccerMatches(yyyymmdd: string): Promise<SportMatch[]> {
     try {
-      const endpoint = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${yyyymmdd}`;
-      const { data } = await axios.get(endpoint, {
-        headers: { 'User-Agent': USER_AGENT },
-        timeout: 12000,
-      });
+      const data = await espnGet(
+        `/apis/site/v2/sports/soccer/all/scoreboard?dates=${yyyymmdd}`,
+        12000
+      );
 
-      if (!data?.events || !Array.isArray(data.events)) return [];
+      if (!data) {
+        console.warn('[MatchesService] Erreur fetch global soccer ESPN: tous les hôtes ESPN en échec');
+        return [];
+      }
+      if (!data.events || !Array.isArray(data.events)) return [];
 
       const events: any[] = data.events;
       await resolveLeaguesForEvents(events);
@@ -879,7 +906,11 @@ export class MatchesService {
         return a.startTimestamp - b.startTimestamp;
       });
 
-      MATCHES_CACHE.set(cacheKey, matches);
+      // Un tableau vide vient presque toujours d'un échec amont (ESPN bloqué,
+      // LiveBall en 502) : le figer 30s prolonge artificiellement la panne.
+      // On ne le mémorise que 5s pour absorber les rafales sans cacher une
+      // micro-coupure (même logique que POSTER_CACHE).
+      MATCHES_CACHE.set(cacheKey, matches, matches.length ? undefined : { ttl: 5_000 });
     }
 
     // Filtrage dynamique post-cache
@@ -919,11 +950,7 @@ export class MatchesService {
 
     // Tentative de fetch direct par ID ESPN
     try {
-      const endpoint = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${id}`;
-      const { data } = await axios.get(endpoint, {
-        headers: { 'User-Agent': USER_AGENT },
-        timeout: 6000,
-      });
+      const data = await espnGet(`/apis/site/v2/sports/soccer/all/summary?event=${id}`, 6000);
 
       if (data?.header) {
         return this.parseEspnEvent(data.header, undefined, 'football');
@@ -957,32 +984,16 @@ export class MatchesService {
     let rawData: any = null;
 
     // 1ère tentative : interroger l'endpoint summary avec la ligue demandée
-    try {
-      const endpoint = `https://site.api.espn.com/apis/site/v2/sports/soccer/${espnLeague}/summary?event=${eventId}`;
-      const res = await axios.get(endpoint, {
-        headers: { 'User-Agent': USER_AGENT },
-        timeout: 8000,
-      });
-      if (res.data) {
-        rawData = res.data;
-      }
-    } catch (err: any) {
-      console.warn(`[MatchesService] Erreur summary ESPN ligue ${espnLeague} (${eventId}):`, err.message);
+    rawData = await espnGet(`/apis/site/v2/sports/soccer/${espnLeague}/summary?event=${eventId}`, 8000);
+    if (!rawData) {
+      console.warn(`[MatchesService] Erreur summary ESPN ligue ${espnLeague} (${eventId}): tous les hôtes ESPN en échec`);
     }
 
     // 2ème tentative : fallback sur 'all' si la ligue spécifique n'a pas répondu
     if (!rawData && espnLeague !== 'all') {
-      try {
-        const fallbackEndpoint = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${eventId}`;
-        const res = await axios.get(fallbackEndpoint, {
-          headers: { 'User-Agent': USER_AGENT },
-          timeout: 8000,
-        });
-        if (res.data) {
-          rawData = res.data;
-        }
-      } catch (err: any) {
-        console.warn(`[MatchesService] Erreur fallback summary ESPN all (${eventId}):`, err.message);
+      rawData = await espnGet(`/apis/site/v2/sports/soccer/all/summary?event=${eventId}`, 8000);
+      if (!rawData) {
+        console.warn(`[MatchesService] Erreur fallback summary ESPN all (${eventId}): tous les hôtes ESPN en échec`);
       }
     }
 
