@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { spawn } from 'child_process';
+import { spawn, ChildProcessWithoutNullStreams } from 'child_process';
 import axios from 'axios';
 import { ProviderManager } from '../streaming/provider-manager';
 import { StreamQuery } from '../streaming/providers/provider.interface';
@@ -7,15 +7,13 @@ import { DirectScraper, getUqloadDirectLink, extractUqloadCode } from '../stream
 import { getOtakuDirectLink } from '../otaku/otaku.service';
 import { isSignedLinkExpired } from '../../utils/link-ttl';
 import { docMatchesQuery } from '../../utils/title-match';
-import { resolveFfmpegBinary } from '../../utils/ffmpeg';
+import { getFfmpegCandidates } from '../../utils/ffmpeg';
 import Movie from '../../models/Movie';
 import Serie from '../../models/Serie';
 import tmdbClient from '../../config/tmdb';
 
 const router = Router();
 const providerManager = new ProviderManager();
-
-const FFMPEG_BIN = resolveFfmpegBinary();
 
 function unwrapUrl(url: string | undefined | null): string {
   if (!url || typeof url !== 'string') return '';
@@ -786,7 +784,7 @@ router.get('/stream', async (req: Request, res: Response) => {
         : '';
   const headers = `User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36\r\n${referer ? `Referer: ${referer}\r\n` : ''}`;
 
-  const ffmpeg = spawn(FFMPEG_BIN, [
+  const ffmpegArgs = [
     '-y',
     '-headers', headers,
     '-i', m3u8Url,
@@ -795,8 +793,14 @@ router.get('/stream', async (req: Request, res: Response) => {
     '-movflags', 'frag_keyframe+empty_moov',
     '-f', 'mp4',
     'pipe:1',
-  ]);
+  ];
 
+  // Plusieurs binaires possibles : si le premier meurt en SIGSEGV (cas du
+  // ffmpeg-static fourni par npm), on retente avec le binaire suivant avant
+  // d'envoyer une erreur au client.
+  const binaries = getFfmpegCandidates();
+  let binaryIndex = 0;
+  let child: ChildProcessWithoutNullStreams | null = null;
   let started = false;
   let ffmpegStderr = '';
 
@@ -816,45 +820,71 @@ router.get('/stream', async (req: Request, res: Response) => {
     console.log('[Download Stream] Streaming HLS to MP4 with Content-Disposition: attachment, filename:', filename);
   };
 
-  ffmpeg.stdout.on('data', (chunk: Buffer) => {
-    if (!started) beginDownload();
-    if (!res.write(chunk)) {
-      ffmpeg.stdout.pause();
-    }
-  });
+  const launch = () => {
+    const bin = binaries[binaryIndex];
+    const ffmpeg = spawn(bin, ffmpegArgs);
+    child = ffmpeg;
 
-  res.on('drain', () => ffmpeg.stdout.resume());
+    ffmpeg.stdout.on('data', (chunk: Buffer) => {
+      if (!started) beginDownload();
+      if (!res.write(chunk)) {
+        ffmpeg.stdout.pause();
+      }
+    });
 
-  ffmpeg.stderr.on('data', (chunk: Buffer) => {
-    ffmpegStderr = (ffmpegStderr + chunk.toString('utf8')).slice(-2048);
-  });
+    ffmpeg.stderr.on('data', (chunk: Buffer) => {
+      ffmpegStderr = (ffmpegStderr + chunk.toString('utf8')).slice(-2048);
+    });
 
-  ffmpeg.on('error', (err: NodeJS.ErrnoException) => {
-    console.error(`[Download Stream] FFmpeg introuvable/erreur (${FFMPEG_BIN}):`, err.message);
-    sendStreamError(
-      503,
-      "Le transcodage HLS n'est pas disponible sur ce serveur (ffmpeg manquant). Définis FFMPEG_PATH ou installe ffmpeg.",
-    );
-  });
+    const tryNext = (reason: string): boolean => {
+      const next = binaries[binaryIndex + 1];
+      if (!next) return false;
+      console.warn(
+        `[Download Stream] ffmpeg ${bin} a échoué (${reason}), nouvel essai avec ${next}`
+      );
+      binaryIndex += 1;
+      ffmpegStderr = '';
+      launch();
+      return true;
+    };
 
-  ffmpeg.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
-    if (!started) {
+    ffmpeg.on('error', (err: NodeJS.ErrnoException) => {
+      console.error(`[Download Stream] FFmpeg introuvable/erreur (${bin}):`, err.message);
+      if (!started && tryNext(err.message)) return;
+      sendStreamError(
+        503,
+        "Le transcodage HLS n'est pas disponible sur ce serveur (ffmpeg manquant). Définis FFMPEG_PATH ou installe ffmpeg.",
+      );
+    });
+
+    ffmpeg.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
+      if (started) {
+        if (!res.writableEnded) res.end();
+        return;
+      }
+      const crashed = signal === 'SIGSEGV' || code === 139;
+      if (crashed && tryNext(signal ?? `code ${code}`)) return;
       if (code !== 0) {
         console.error(
-          `[Download Stream] FFmpeg échoué (bin=${FFMPEG_BIN}, code=${code}, signal=${signal}): ${ffmpegStderr.slice(-400)}`
+          `[Download Stream] FFmpeg échoué (bin=${bin}, code=${code}, signal=${signal}): ${ffmpegStderr.slice(-400)}`
         );
-        sendStreamError(502, `Impossible de convertir cette playlist HLS (ffmpeg code ${code ?? signal}). Le lien est peut-être expiré.`);
+        sendStreamError(
+          502,
+          `Impossible de convertir cette playlist HLS (ffmpeg ${code ?? signal}). Réessaie ou choisis un autre lecteur.`
+        );
       } else {
         sendStreamError(502, "La playlist HLS n'a produit aucun flux exploitable.");
       }
-      return;
-    }
-    if (!res.writableEnded) res.end();
-  });
+    });
+  };
+
+  res.on('drain', () => child?.stdout.resume());
 
   res.on('close', () => {
-    if (!res.writableEnded) ffmpeg.kill('SIGKILL');
+    if (!res.writableEnded) child?.kill('SIGKILL');
   });
+
+  launch();
 });
 
 /**

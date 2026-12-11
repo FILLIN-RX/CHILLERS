@@ -1,0 +1,7 @@
+# Railway (Nixpacks) n'installe pas ffmpeg. Sans binaire système,
+# resolveFfmpegBinary() retombe sur ffmpeg-static : un build statique qui
+# segfault dès qu'il ouvre un flux réseau en conteneur (SIGSEGV -> 502
+# "Impossible de convertir cette playlist HLS").
+# On installe donc ffmpeg système, que le resolver privilégie déjà.
+[phases.setup]
+aptPkgs = ["ffmpeg"]
