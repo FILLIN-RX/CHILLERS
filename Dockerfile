@@ -41,5 +41,9 @@ RUN npm run build
 
 COPY docker/supervisord.conf /etc/supervisor/conf.d/chillers.conf
 
+# ffmpeg installé via apt : on le fige pour ne jamais retomber sur le binaire
+# statique de ffmpeg-static (segfault SIGSEGV dès qu'il ouvre un flux réseau).
+ENV FFMPEG_PATH=/usr/bin/ffmpeg
+
 EXPOSE 4000
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/chillers.conf"]
